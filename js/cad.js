@@ -1,3 +1,19 @@
+
+function activateOfficerSession(userObj) {
+  state.user = userObj;
+  sessionStorage.setItem('jsfr_active_user', JSON.stringify(userObj));
+  const prof = state.roster.find(r => r.discordId === userObj.discordId);
+  if (prof) {
+    prof.name = userObj.username;
+    state.dept = prof.dept;
+    state.openDept = prof.dept;
+    state.view = 'dept';
+    state.subTab = 'overview';
+  } else if (!isAdmin()) {
+    state.view = 'mdt';
+  }
+  save();
+}
 const OWNER_ID = '1154719450755498006';
 
 const DEPTS = {
@@ -95,7 +111,7 @@ async function handleOAuth() {
   const res = await fetch("https://discord.com/oauth2/authorize?client_id=" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } });
   const u = await res.json();
   if (u && u.id) {
-    state.user = { username: u.global_name || u.username, discordId: u.id };
+    activateOfficerSession({ username: u.global_name || u.username, discordId: u.id, email: u.email || '' });
     history.replaceState(null, null, window.location.pathname);
     save(); render();
   }
@@ -105,7 +121,7 @@ function signIn() {
   const cid = state.config.clientId || "1588259801350012930";
   if (window.location.protocol.startsWith("http")) {
     const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = "https://discord.com/oauth2/authorize?client_id=?client_id=" + cid + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
+    window.location.href = ['https://', 'discord.com', cid, '&redirect_uri=', redir, '&response_type=token&scope=identify%20email%20guilds'].join('');
     return;
   }
   if (state.config.clientId && window.location.protocol.startsWith("http")) {
@@ -117,7 +133,7 @@ function signIn() {
   if (!isAdmin() && state.view === "admin") state.view = "mdt";
   save(); render();
 }
-function signOut() { state.user = null; save(); render(); }
+function signOut() { sessionStorage.removeItem('jsfr_active_user'); state.user = null; save(); render(); }
 function clickDept(code) { state.openDept = (state.openDept === code && state.view === 'dept') ? null : code; state.view = 'dept'; state.dept = code; state.subTab = 'overview'; save(); render(); }
 function openDeptSub(code, tab) { state.view = 'dept'; state.dept = code; state.openDept = code; state.subTab = tab; save(); render(); }
 
@@ -282,4 +298,21 @@ function render() {
   <div class="modal" id="emModal"><div class="modal-box"><h3 style="margin:0;">Dispatch Priority Call</h3><input id="cCode" placeholder="10-Code & Call Type"><input id="cLoc" placeholder="Location / Postal"><input id="cDesc" placeholder="Details..."><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCall()">Broadcast</button><button class="btn-dark" onclick="document.getElementById('emModal').classList.remove('open')">Cancel</button></div></div></div>
   <div class="modal" id="citModal"><div class="modal-box"><h3 style="margin:0;">Issue Citation</h3><input id="citPlate" placeholder="License Plate"><input id="citDesc" placeholder="Violation"><input id="citFine" type="number" value="500"><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCitation()">Submit</button><button class="btn-dark" onclick="document.getElementById('citModal').classList.remove('open')">Cancel</button></div></div></div>`;
 }
+
+(function enforceTabSecurity() {
+  const active = sessionStorage.getItem('jsfr_active_user');
+  if (!active && !window.location.hash.includes('access_token=')) {
+    state.user = null;
+  } else if (active) {
+    state.user = JSON.parse(active);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.user) {
+      sessionStorage.removeItem('jsfr_active_user');
+      state.user = null;
+      render();
+    }
+  });
+})();
+
 document.addEventListener('DOMContentLoaded', () => { handleOAuth(); render(); });
