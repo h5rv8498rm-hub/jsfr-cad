@@ -34,7 +34,7 @@ const PHONETIC = [['A','Alpha'],['B','Bravo'],['C','Charlie'],['D','Delta'],['E'
 let state = JSON.parse(localStorage.getItem('jsfr_v11')) || {
   user: null, view: 'mdt', dept: 'SCSO', subTab: 'overview', openDept: 'SCSO',
   myStatus: '10-8 In Service', inRTO: false, signal100: false,
-  config: { clientId: '', guildId: '', webhookUrl: '' },
+  config: { clientId: '1588259801350012930', guildId: '', webhookUrl: '' },
   admins: [{ name: 'JoJo (Website Owner)', discordId: OWNER_ID }],
   roster: [
     { name: 'JoJo', discordId: OWNER_ID, dept: 'SCSO', group: 'Command Staff', rank: 'Sheriff / ESS Overseer', callsign: '101', status: '10-8 In Service', onDuty: true, shiftStart: Date.now() - 845000, pastSeconds: 51600 },
