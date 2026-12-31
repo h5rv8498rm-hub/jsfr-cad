@@ -202,3 +202,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   try { await handleOAuth(); } catch(e) { console.error(e); }
   try { render(); } catch(e) { localStorage.removeItem("jsfr_live_v1"); location.reload(); }
 });
+
+window.signIn = function() {
+  const redir = encodeURIComponent(window.location.origin + window.location.pathname);
+  const url = "https://discord.com" + "/api/oauth2/authorize?client_id=" + DEFAULT_CONFIG.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20email%20guilds%20guilds.members.read";
+  window.location.assign(url);
+};
