@@ -89,9 +89,26 @@ function sendHook(title, desc, color = 2466283) {
   fetch(state.config.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'JSFR MDT Dispatch', embeds: [{ title, description, color, timestamp: new Date().toISOString() }] }) }).catch(() => {});
 }
 
+async function handleOAuth() {
+  if (!window.location.hash.includes("access_token=")) return;
+  const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
+  const res = await fetch("https://discord.com", { headers: { Authorization: "Bearer " + tok } });
+  const u = await res.json();
+  if (u && u.id) {
+    state.user = { username: u.global_name || u.username, discordId: u.id };
+    history.replaceState(null, null, window.location.pathname);
+    save(); render();
+  }
+}
+
 function signIn() {
-  state.user = { username: document.getElementById('inName')?.value.trim() || 'JoJo', discordId: document.getElementById('inId')?.value.trim() || OWNER_ID };
-  if (!isAdmin() && state.view === 'admin') state.view = 'mdt';
+  if (state.config.clientId && window.location.protocol.startsWith("http")) {
+    const redir = encodeURIComponent(window.location.origin + window.location.pathname);
+    window.location.href = "https://discord.com" + state.config.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
+    return;
+  }
+  state.user = { username: document.getElementById("inName")?.value.trim() || "JoJo", discordId: document.getElementById("inId")?.value.trim() || OWNER_ID };
+  if (!isAdmin() && state.view === "admin") state.view = "mdt";
   save(); render();
 }
 function signOut() { state.user = null; save(); render(); }
@@ -259,4 +276,4 @@ function render() {
   <div class="modal" id="emModal"><div class="modal-box"><h3 style="margin:0;">Dispatch Priority Call</h3><input id="cCode" placeholder="10-Code & Call Type"><input id="cLoc" placeholder="Location / Postal"><input id="cDesc" placeholder="Details..."><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCall()">Broadcast</button><button class="btn-dark" onclick="document.getElementById('emModal').classList.remove('open')">Cancel</button></div></div></div>
   <div class="modal" id="citModal"><div class="modal-box"><h3 style="margin:0;">Issue Citation</h3><input id="citPlate" placeholder="License Plate"><input id="citDesc" placeholder="Violation"><input id="citFine" type="number" value="500"><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCitation()">Submit</button><button class="btn-dark" onclick="document.getElementById('citModal').classList.remove('open')">Cancel</button></div></div></div>`;
 }
-document.addEventListener('DOMContentLoaded', render);
+document.addEventListener('DOMContentLoaded', () => { handleOAuth(); render(); });
