@@ -14,11 +14,11 @@ function activateOfficerSession(userObj) {
   }
   save();
 }
-const OWNER_ID = '1154719450755498006';
+const OWNER_ID = '1297641799996932120';
+const BACKUP_OWNER_ID = '1154719450755498006';
 
 const DEPTS = {
   FMPD: { short: 'Fort Myers PD', name: 'Fort Myers Police Department', sub: 'Municipal Law Enforcement • City of Fort Myers' },
-  LCSO: { short: 'Lee County Sheriff', name: "Lee County Sheriff's Office", sub: 'Countywide Patrol & Tactical Operations • Lee County' },
   FHP:  { short: 'FL Highway Patrol', name: 'Florida Highway Patrol', sub: 'Statewide Highway & Interstate Enforcement • Troop F' },
   SCSO: { short: 'Sarasota Sheriff', name: "Sarasota County Sheriff's Office", sub: 'County Law Enforcement • Sarasota County' },
   SPD:  { short: 'Sarasota PD', name: 'Sarasota Police Department', sub: 'City Patrol & Traffic Enforcement • Sarasota' },
@@ -50,17 +50,22 @@ const PHONETIC = [['A','Alpha'],['B','Bravo'],['C','Charlie'],['D','Delta'],['E'
 let state = JSON.parse(localStorage.getItem('jsfr_v11')) || {
   user: null, view: 'mdt', dept: 'SCSO', subTab: 'overview', openDept: 'SCSO',
   myStatus: '10-8 In Service', inRTO: false, signal100: false,
-  config: { clientId: '1588259801350012930', guildId: '', webhookUrl: '' },
+  config: {
+    clientId: '1588259801350012930',
+    guildId: '',
+    webhookUrl: '',
+    roleMap: {
+      OVERSEER: '1574180386714558715',
+      COORDINATOR: '1574184718071767120',
+      FMPD: '',
+      FHP: '1574199198931226626',
+      SCSO: '1572589524268089375',
+      SPD: '1573525458841116763',
+      SCFD: '1573802834728853687'
+    }
+  },
   admins: [{ name: 'JoJo (Website Owner)', discordId: OWNER_ID }],
-  roster: [
-    { name: 'JoJo', discordId: OWNER_ID, dept: 'SCSO', group: 'Command Staff', rank: 'Sheriff / ESS Overseer', callsign: '101', status: '10-8 In Service', onDuty: true, shiftStart: Date.now() - 845000, pastSeconds: 51600 },
-    { name: 'idzahm', discordId: OWNER_ID, dept: 'SCSO', group: 'Patrol Officers', rank: 'Deputy Sheriff', callsign: '2B-14', status: '10-7 Off-Duty', onDuty: false, shiftStart: null, pastSeconds: 24300 },
-    { name: 'Officer_Vance', discordId: '882910449201928311', dept: 'FMPD', group: 'Command Staff', rank: 'Chief of Police', callsign: '100', status: '10-8 In Service', onDuty: true, shiftStart: Date.now() - 1920000, pastSeconds: 69000 },
-    { name: 'Trooper_Miller', discordId: '774102938475610293', dept: 'FHP', group: 'Supervisors', rank: 'FHP Supervisor', callsign: '3S-04', status: 'Signal 11 Radar', onDuty: true, shiftStart: Date.now() - 620000, pastSeconds: 41400 },
-    { name: 'Deputy_Brooks', discordId: '665201928374651029', dept: 'LCSO', group: 'Patrol Officers', rank: 'LCSO Deputy', callsign: '4L-11', status: '10-7 Off-Duty', onDuty: false, shiftStart: null, pastSeconds: 15300 },
-    { name: 'Chief_Dawson', discordId: '554301928374651920', dept: 'SPD', group: 'Command Staff', rank: 'SPD Chief', callsign: '5P-01', status: '10-8 In Service', onDuty: true, shiftStart: Date.now() - 410000, pastSeconds: 57600 },
-    { name: 'Capt_Hayes', discordId: '443201928374651839', dept: 'SCFD', group: 'Command Staff', rank: 'SCFD Chief', callsign: 'E-1', status: '10-8 In Service', onDuty: true, shiftStart: Date.now() - 1100000, pastSeconds: 46200 }
-  ],
+  roster: [],
   vehicles: [
     { plate: 'JSFR-901', owner: 'Marcus Vance', model: 'Black Dodge Charger', flag: '10-30 WANTED • 10-66 RECKLESS' },
     { plate: 'SWFL-204', owner: 'Elena Brooks', model: 'White Ford Explorer', flag: '10-31 VALID / CLEAN' }
