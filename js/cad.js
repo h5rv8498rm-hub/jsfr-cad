@@ -208,3 +208,55 @@ window.signIn = function() {
   const url = "https://discord.com" + "/api/oauth2/authorize?client_id=" + DEFAULT_CONFIG.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20email%20guilds%20guilds.members.read";
   window.location.assign(url);
 };
+
+async function processDiscordLogin() {
+  if (!window.location.hash.includes("access_token=")) return;
+  const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
+  if (!tok) return;
+  try {
+    const uRes = await fetch("https://discord.com" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } });
+    const u = await uRes.json();
+    if (!u || !u.id) return;
+
+    const userObj = { username: u.global_name || u.username, discordId: String(u.id), email: u.email || "" };
+    try {
+      const mRes = await fetch("https://discord.com" + "/api/users/@me/guilds/" + DEFAULT_CONFIG.guildId + "/member", {
+        headers: { Authorization: "Bearer " + tok }
+      });
+      if (mRes.ok) {
+        const member = await mRes.json();
+        const roles = member.roles || [];
+        if (member.nick) userObj.username = member.nick;
+        if (DEFAULT_CONFIG.ownerRoles.some(r => roles.includes(r))) {
+          if (!state.admins.some(a => String(a.discordId) === userObj.discordId)) {
+            state.admins.push({ name: userObj.username + " (ESS Command)", discordId: userObj.discordId });
+          }
+        }
+        const matched = DEFAULT_CONFIG.rankRoles.find(m => roles.includes(m.roleId));
+        if (matched) {
+          const existing = state.roster.find(r => String(r.discordId) === userObj.discordId);
+          if (existing) {
+            existing.name = userObj.username; existing.dept = matched.dept; existing.group = matched.group; existing.rank = matched.rank;
+          } else {
+            state.roster.push({ name: userObj.username, discordId: userObj.discordId, dept: matched.dept, group: matched.group, rank: matched.rank, callsign: matched.dept + "-10", status: "10-7 Off-Duty", onDuty: false, shiftStart: null, pastSeconds: 0 });
+          }
+        }
+      }
+    } catch (err) { console.error(err); }
+
+    state.user = userObj;
+    sessionStorage.setItem("jsfr_session", JSON.stringify(userObj));
+    const prof = state.roster.find(r => String(r.discordId) === userObj.discordId);
+    if (prof) { state.dept = prof.dept; state.openDept = prof.dept; state.view = "dept"; state.subTab = "overview"; }
+    else { state.view = "mdt"; }
+    save();
+    history.replaceState(null, null, window.location.pathname);
+    render();
+  } catch (e) { console.error(e); }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", processDiscordLogin);
+} else {
+  processDiscordLogin();
+}
