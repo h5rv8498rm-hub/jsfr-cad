@@ -78,6 +78,16 @@ let state = JSON.parse(localStorage.getItem('jsfr_live_v1')) || {
 };
 state.config = { ...DEFAULT_CONFIG, ...(state.config || {}), clientId: DEFAULT_CONFIG.clientId, guildId: DEFAULT_CONFIG.guildId, ownerRoles: DEFAULT_CONFIG.ownerRoles, rankRoles: DEFAULT_CONFIG.rankRoles };
 
+
+state.admins = state.admins || [{ name: "JoJo (Website Owner)", discordId: OWNER_ID }];
+state.roster = state.roster || [];
+state.vehicles = state.vehicles || [];
+state.calls = state.calls || [];
+state.citations = state.citations || [];
+state.leaves = state.leaves || [];
+state.docs = state.docs || [];
+state.logs = state.logs || [];
+
 function save() { localStorage.setItem('jsfr_live_v1', JSON.stringify(state)); }
 function isAdmin() {
   if (!state.user) return false;
@@ -189,6 +199,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state.user) { sessionStorage.removeItem('jsfr_session'); state.user = null; render(); }
   });
-  await handleOAuth();
-  render();
+  try { await handleOAuth(); } catch(e) { console.error(e); }
+  try { render(); } catch(e) { localStorage.removeItem("jsfr_live_v1"); location.reload(); }
 });
