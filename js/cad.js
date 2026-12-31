@@ -1,3 +1,24 @@
+
+const RTO_CHANNEL_ID = "1576107822456774766";
+window.toggleRTO = function(openDiscord) {
+  state.inRTO = !state.inRTO;
+  if (!state.inRTO && state.user) {
+    const me = state.roster.find(r => String(r.discordId) === String(state.user.discordId));
+    if (me && me.onDuty) {
+      me.pastSeconds = (me.pastSeconds || 0) + getLiveShiftSec(me);
+      me.shiftStart = null;
+      me.onDuty = false;
+      me.status = "10-42 / 10-7 Off-Duty";
+      state.myStatus = "10-7 Off-Duty";
+    }
+  }
+  state.logs.unshift({ user: state.user.username, dept: state.dept, action: state.inRTO ? "RTO_JOINED" : "RTO_LEFT", detail: state.inRTO ? "Connected to #RTO Voice" : "Left #RTO (Shift Ended)", time: "Just now" });
+  save();
+  render();
+  if (state.inRTO && openDiscord) {
+    window.open("https://discord.com" + "/channels/" + DEFAULT_CONFIG.guildId + "/" + RTO_CHANNEL_ID, "_blank");
+  }
+};
 const OWNER_ID = '1297641799996932120';
 const BACKUP_OWNER_ID = '1154719450755498006';
 
@@ -131,18 +152,55 @@ function render() {
 
   let main = '';
   if (state.view === 'mdt') {
+    const rtoMembers = state.roster.filter(u => u.onDuty || (state.inRTO && String(u.discordId) === String(state.user.discordId)));
     main = `
-      <div class="stats-4">
-        <div class="stat-box"><div class="stat-k">On Patrol (10-8)</div><div class="stat-v" style="color:#34d399;">${activeUnits.length} Units</div></div>
-        <div class="stat-box"><div class="stat-k">Active Calls</div><div class="stat-v">${state.calls.length} Calls</div></div>
-        <div class="stat-box"><div class="stat-k">Your Current Shift</div><div class="stat-v mono" data-shift-idx="${myIdx}">${myProf && myProf.onDuty ? formatDuration(getLiveShiftSec(myProf)) : '00:00:00'}</div></div>
-        <div class="stat-box"><div class="stat-k">Channel Status</div><div class="stat-v" style="color:${state.signal100 ? '#f87171' : '#34d399'};">${state.signal100 ? 'SIGNAL 100' : 'NORMAL'}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+        <div>
+          <h1 style="margin:0;font-size:24px;">Welcome back, ${state.user.username}</h1>
+          <p style="margin:3px 0 0;font-size:12.5px;color:#71717a;">JoJo's Southwest Florida Roleplay • Emergency Services Portal</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-dark" onclick="toggleRTO(true)">🎙️ ${state.inRTO ? "In #RTO (Connected)" : "Join #RTO Voice"}</button>
+          <button class="btn-dark" onclick="document.getElementById('emModal').classList.add('open')">🚨 New Emergency</button>
+          <button class="btn-blue" onclick="document.getElementById('citModal').classList.add('open')">+ Issue Citation</button>
+        </div>
       </div>
-      <div class="panel"><div class="panel-top"><h3>JSFR Emergency Services — 4 Divisions</h3></div><div class="grid-2">${Object.entries(DEPTS).map(([code, d]) => { const m = state.roster.filter(r => r.dept === code); return `<div class="unit-tile" style="cursor:pointer;" onclick="openDeptSub('${code}','overview')"><div><span class="pill-code mono">${code}</span><div style="font-weight:700;margin-top:5px;">${d.name}</div><div style="font-size:11.5px;color:#64748b;">${m.filter(x => x.onDuty).length} On Duty • ${m.length} Roster</div></div><span style="color:#64748b;font-size:18px;">›</span></div>`; }).join('')}</div></div>
+
+      <div class="stats-4">
+        <div class="stat-box"><div class="stat-k">In RTO</div><div class="stat-v" style="color:${state.inRTO ? "#34d399" : "#f87171"};">${state.inRTO ? "In #RTO" : "Not in RTO"}</div><div style="font-size:11px;color:#71717a;">Required to start shift</div></div>
+        <div class="stat-box"><div class="stat-k">Law Enforcement</div><div class="stat-v">4 Divisions</div><div style="font-size:11px;color:#71717a;">FHP • SCSO • SPD • SCFD</div></div>
+        <div class="stat-box"><div class="stat-k">Your Shift</div><div class="stat-v" style="color:${myProf && myProf.onDuty ? "#34d399" : "#fff"};">${myProf && myProf.onDuty ? "On Duty" : "Off Duty"}</div><div style="font-size:11px;color:#71717a;">${myProf ? myProf.dept + " • " + myProf.callsign : "Unassigned"}</div></div>
+        <div class="stat-box"><div class="stat-k">Active Units</div><div class="stat-v">${activeUnits.length}</div><div style="font-size:11px;color:#71717a;">On patrol right now</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top"><h3>Southwest Florida Roleplay Server — In #RTO Right Now</h3><button class="btn-dark" style="padding:5px 11px;font-size:11.5px;" onclick="toggleRTO(true)">${state.inRTO ? "Leave #RTO" : "Join #RTO"}</button></div>
+        <div class="stats-4" style="margin-bottom:14px;">
+          <div class="unit-tile" style="margin:0;"><div><div class="stat-k">Total Members</div><div style="font-size:18px;font-weight:800;margin-top:2px;">${state.roster.length}</div></div></div>
+          <div class="unit-tile" style="margin:0;"><div><div class="stat-k">Channel</div><div style="font-size:18px;font-weight:800;margin-top:2px;">#RTO</div></div></div>
+          <div class="unit-tile" style="margin:0;"><div><div class="stat-k">On Patrol</div><div style="font-size:18px;font-weight:800;color:#34d399;margin-top:2px;">${activeUnits.length}</div></div></div>
+          <div class="unit-tile" style="margin:0;"><div><div class="stat-k">Active Calls</div><div style="font-size:18px;font-weight:800;margin-top:2px;">${state.calls.length}</div></div></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${rtoMembers.length ? rtoMembers.map(u => `<span class="rto-pill"><span class="rto-dot"></span>${u.name} <span style="color:#71717a;font-size:11px;">(${u.dept})</span></span>`).join("") : `<span style="font-size:12.5px;color:#71717a;">Nobody in #RTO right now — click <strong>Join #RTO</strong> to unlock shift clock-in.</span>`}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-top"><h3>Where You Serve — JSFR Departments</h3></div>
+        <div class="grid-2">
+          ${Object.entries(DEPTS).map(([code, d]) => {
+            const m = state.roster.filter(r => r.dept === code);
+            return `<div class="unit-tile" style="cursor:pointer;" onclick="openDeptSub('${code}','overview')"><div><span class="pill-code mono">${code}</span><div style="font-weight:700;margin-top:6px;">${d.name}</div><div style="font-size:11.5px;color:#71717a;">${m.filter(x => x.onDuty).length} On Duty • ${m.length} Roster</div></div><span style="color:#71717a;font-size:18px;">›</span></div>`;
+          }).join("")}
+        </div>
+      </div>
+
       <div class="grid-2">
-        <div class="panel"><div class="panel-top"><h3>NCIC Plate & License Check (10-27 / 10-28)</h3></div><div style="display:flex;gap:8px;"><input id="ncicInput" placeholder="Plate (JSFR-901) or name..." style="flex:1;"><button class="btn-blue" onclick="lookupPlate()">Query</button></div><div id="ncicOut"><div style="padding:12px;color:#64748b;font-size:13px;">Ready for query.</div></div></div>
-        <div class="panel"><div class="panel-top"><h3>Active Priority Calls (${state.calls.length})</h3><button class="btn-blue" onclick="document.getElementById('emModal').classList.add('open')">+ New Call</button></div>${state.calls.length ? state.calls.map(c => `<div class="unit-tile"><div><div style="font-weight:800;font-size:13px;color:#f87171;">#${c.id} • ${c.code}</div><div style="font-size:12.5px;">${c.loc}</div><div style="font-size:11.5px;color:#94a3b8;">${c.desc}</div></div><button class="btn-dark" onclick="clearCall(${c.id})">Code 4</button></div>`).join('') : '<div style="color:#64748b;font-size:13px;padding:10px;">Code 4 — No active emergency calls.</div>'}</div>
-      </div>`;
+        <div class="panel"><div class="panel-top"><h3>NCIC Plate & License Check (10-27 / 10-28)</h3></div><div style="display:flex;gap:8px;"><input id="ncicInput" placeholder="Plate (JSFR-901) or name..." style="flex:1;"><button class="btn-blue" onclick="lookupPlate()">Query</button></div><div id="ncicOut"><div style="padding:12px;color:#71717a;font-size:13px;">Ready for query.</div></div></div>
+        <div class="panel"><div class="panel-top"><h3>Active Priority Calls (${state.calls.length})</h3><button class="btn-blue" onclick="document.getElementById('emModal').classList.add('open')">+ New Call</button></div>${state.calls.length ? state.calls.map(c => `<div class="unit-tile"><div><div style="font-weight:800;font-size:13px;color:#f87171;">#${c.id} • ${c.code}</div><div style="font-size:12.5px;">${c.loc}</div><div style="font-size:11.5px;color:#94a3b8;">${c.desc}</div></div><button class="btn-dark" onclick="clearCall(${c.id})">Code 4</button></div>`).join("") : `<div style="color:#71717a;font-size:13px;padding:10px;">Code 4 — No active emergency calls.</div>`}</div>
+      </div>
+    `;
   } else if (state.view === 'dept') {
     const d = DEPTS[state.dept], members = state.roster.filter(r => r.dept === state.dept), onDutyCount = members.filter(m => m.onDuty).length, deptLeaves = state.leaves.filter(l => l.dept === state.dept), deptLogs = state.logs.filter(l => l.dept === state.dept);
     const canManageDept = isDeptLeader(state.dept);
@@ -153,7 +211,26 @@ function render() {
     } else if (state.subTab === 'roster') {
       sub = `<div class="panel"><div class="panel-top"><h3>${d.name} Roster</h3></div><table><thead><tr><th>Callsign</th><th>Officer</th><th>Rank Group</th><th>Exact Rank</th><th>Toggle</th></tr></thead><tbody>${members.map(u => { const idx = state.roster.indexOf(u); return `<tr><td><span class="pill-code mono">${u.callsign}</span></td><td><strong>${u.name}</strong></td><td>${u.group}</td><td>${u.rank}</td><td><div class="slider ${u.onDuty ? 'on' : ''}" style="align-items:flex-start;" onclick="toggleSlider(${idx})"><div class="track"></div></div></td></tr>`; }).join('')}</tbody></table></div>`;
     } else if (state.subTab === 'shifts') {
-      sub = `<div class="panel"><div class="panel-top"><h3>Live Shift Clock & Duty Hours</h3><span class="live-badge"><span class="live-dot"></span>REAL-TIME STOPWATCH</span></div><table><thead><tr><th>Callsign</th><th>Officer</th><th>Rank</th><th>Status</th><th>Active Shift Timer</th><th>Total Logged Time</th><th>Clock In / Out</th></tr></thead><tbody>${members.map(u => { const idx = state.roster.indexOf(u); return `<tr><td><span class="pill-code mono">${u.callsign}</span></td><td><strong>${u.name}</strong></td><td>${u.rank}</td><td>${u.onDuty ? '<span class="live-badge"><span class="live-dot"></span>On Duty</span>' : '<span style="color:#64748b;">Off-Duty</span>'}</td><td class="shift-timer" data-shift-idx="${idx}" style="font-weight:800;color:${u.onDuty ? '#34d399' : '#64748b'};font-size:14px;">${u.onDuty ? formatDuration(getLiveShiftSec(u)) : '00:00:00'}</td><td class="shift-timer" data-total-idx="${idx}" style="color:#cbd5e1;">${formatDuration((u.pastSeconds || 0) + getLiveShiftSec(u))}</td><td><div class="slider ${u.onDuty ? 'on' : ''}" style="align-items:flex-start;" onclick="toggleSlider(${idx})"><div class="track"></div></div></td></tr>`; }).join('')}</tbody></table></div>`;
+      const myDeptIdx = myProf ? state.roster.indexOf(myProf) : -1;
+      sub = `
+        <div class="shift-hero">
+          <div class="stat-k">RIGHT NOW • ${d.name.toUpperCase()}</div>
+          <div style="font-size:22px;font-weight:800;margin:6px 0;">${onDutyCount ? onDutyCount + " Officer" + (onDutyCount > 1 ? "s" : "") + " On Duty" : "Nobody from this department is clocked on"}</div>
+          ${myDeptIdx !== -1 ? `
+            <div style="margin:12px auto 16px;font-size:28px;font-weight:800;color:${myProf.onDuty ? "#34d399" : "#71717a"};" class="shift-timer" data-shift-idx="${myDeptIdx}">${myProf.onDuty ? formatDuration(getLiveShiftSec(myProf)) : "00:00:00"}</div>
+            ${!state.inRTO && !myProf.onDuty
+              ? `<button class="btn-dark" style="padding:10px 22px;font-size:13px;border-color:#f59e0b;color:#fbbf24;" onclick="toggleRTO(true)">🎙️ Join #RTO First to Start Shift</button>`
+              : `<button class="${myProf.onDuty ? "btn-danger" : "btn-blue"}" style="padding:10px 22px;font-size:13px;" onclick="toggleSlider(${myDeptIdx})">${myProf.onDuty ? "End Shift (10-42)" : "Start Shift (10-41)"}</button>`
+            }
+          ` : `<div style="font-size:12.5px;color:#71717a;margin-top:8px;">Join #RTO first to clock officers onto patrol.</div>`}
+        </div>
+        <div class="panel">
+          <div class="panel-top"><h3>Last 7 Days — Shift Activity</h3><span class="live-badge"><span class="live-dot"></span>LIVE SHIFT CLOCK</span></div>
+          <table><thead><tr><th>Callsign</th><th>Officer</th><th>Rank</th><th>Status</th><th>Active Shift</th><th>Total Time</th><th>Toggle</th></tr></thead><tbody>
+            ${members.map(u => { const idx = state.roster.indexOf(u); return `<tr><td><span class="pill-code mono">${u.callsign}</span></td><td><strong>${u.name}</strong></td><td>${u.rank}</td><td>${u.onDuty ? `<span class="live-badge"><span class="live-dot"></span>On Duty</span>` : `<span style="color:#71717a;">Off-Duty</span>`}</td><td class="shift-timer" data-shift-idx="${idx}" style="font-weight:800;color:${u.onDuty ? "#34d399" : "#71717a"};">${u.onDuty ? formatDuration(getLiveShiftSec(u)) : "00:00:00"}</td><td class="shift-timer" data-total-idx="${idx}">${formatDuration((u.pastSeconds || 0) + getLiveShiftSec(u))}</td><td><div class="slider ${u.onDuty ? "on" : ""}" style="align-items:flex-start;" onclick="toggleSlider(${idx})"><div class="track"></div></div></td></tr>`; }).join("")}
+          </tbody></table>
+        </div>
+      `;
     } else if (state.subTab === 'leave') {
       sub = `<div class="panel"><div class="panel-top"><h3>Leave (LOA)</h3></div><div style="display:flex;gap:10px;margin-bottom:16px;"><input id="loaReason" placeholder="Reason..." style="flex:2;"><input id="loaDates" placeholder="Duration" style="flex:1;"><button class="btn-blue" onclick="addLeave()">Submit</button></div>${deptLeaves.length ? deptLeaves.map((l, i) => `<div class="unit-tile"><div><strong>${l.user}</strong> — ${l.reason}</div><div style="display:flex;gap:8px;"><span class="pill-code">${l.dates}</span>${canManageDept ? `<button class="btn-danger" onclick="removeLeave(${i})">Remove</button>` : ''}</div></div>`).join('') : '<div style="color:#64748b;text-align:center;padding:20px;">No active leave requests.</div>'}</div>`;
     } else if (state.subTab === 'docs') {
@@ -188,7 +265,7 @@ function render() {
   <div class="sec-lbl">Departments</div>${Object.keys(DEPTS).map(k => `<div class="dept-wrap ${state.openDept === k ? 'open' : ''}"><button class="nav-btn ${state.view === 'dept' && state.dept === k ? 'active' : ''}" onclick="clickDept('${k}')"><span>${DEPTS[k].short}</span><span style="display:flex;align-items:center;gap:6px;"><span class="pill-code">${k}</span><span class="chevron">›</span></span></button><div class="sub-list"><div class="sub-inner">${DEPT_TABS.map(([id, lbl]) => `<button class="sub-item ${state.view === 'dept' && state.dept === k && state.subTab === id ? 'active' : ''}" onclick="openDeptSub('${k}','${id}')">${lbl}</button>`).join('')}</div></div></div>`).join('')}</div>
   <div style="border-top:1px solid #182133;padding-top:14px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:13px;">${state.user.username}</div><div style="font-size:11px;color:#64748b;">${state.myStatus}</div></div><button class="btn-dark" style="padding:6px 10px;font-size:11px;" onclick="signOut()">Exit</button></div></aside>
   <main class="main">${(state.signal100 || topCall) ? `<div class="alert-strip"><div><div style="font-size:10.5px;font-weight:800;color:#fca5a5;">${state.signal100 ? '🚨 SIGNAL 100 ACTIVE' : '🚨 PRIORITY CALL #' + topCall.id}</div><div style="font-size:15px;font-weight:800;">${topCall ? topCall.code + ' — ' + topCall.loc : 'Emergency Traffic Only'}</div></div><div style="display:flex;gap:8px;"><button class="btn-dark" onclick="state.signal100=!state.signal100;save();render()">${state.signal100 ? 'Lift Signal 100' : 'Signal 100'}</button>${topCall ? `<button class="btn-dark" onclick="clearCall(${topCall.id})">Code 4</button>` : ''}</div></div>` : ''}
-  <div class="mdt-header"><div style="display:flex;align-items:center;gap:10px;"><button onclick="editCallsign()" class="pill-code mono" style="font-size:13px;padding:6px 12px;border:1px solid #3b82f6;cursor:pointer;">${state.dept} • ${myCallsign} ✎</button><span class="mono" style="font-size:12px;color:#93c5fd;background:#0a1326;padding:6px 10px;border-radius:6px;border:1px solid #1e3a8a;" id="mdtLiveClock">${new Date().toTimeString().split(' ')[0]}</span><button class="btn-dark" style="padding:6px 11px;font-size:11.5px;" onclick="state.inRTO=!state.inRTO;save();render()">${state.inRTO ? '🎙️ In #RTO' : 'Join #RTO'}</button></div><div class="status-bar">${quickStatuses.map(s => `<button class="st-btn ${state.myStatus === s ? 'active' : ''}" onclick="setStatus('${s}')">${s}</button>`).join('')}<button class="st-btn panic ${state.myStatus.includes('10-99') ? 'active' : ''}" onclick="setStatus('10-99 Officer in Distress/Down')">10-99 PANIC</button></div></div>${main}</main></div>
+  <div class="mdt-header"><div style="display:flex;align-items:center;gap:10px;"><button onclick="editCallsign()" class="pill-code mono" style="font-size:13px;padding:6px 12px;border:1px solid #3b82f6;cursor:pointer;">${state.dept} • ${myCallsign} ✎</button><span class="mono" style="font-size:12px;color:#93c5fd;background:#0a1326;padding:6px 10px;border-radius:6px;border:1px solid #1e3a8a;" id="mdtLiveClock">${new Date().toTimeString().split(' ')[0]}</span><button class="btn-dark" style="padding:6px 11px;font-size:11.5px;" onclick="toggleRTO(true)">${state.inRTO ? '🎙️ In #RTO' : 'Join #RTO'}</button></div><div class="status-bar">${quickStatuses.map(s => `<button class="st-btn ${state.myStatus === s ? 'active' : ''}" onclick="setStatus('${s}')">${s}</button>`).join('')}<button class="st-btn panic ${state.myStatus.includes('10-99') ? 'active' : ''}" onclick="setStatus('10-99 Officer in Distress/Down')">10-99 PANIC</button></div></div>${main}</main></div>
   <div class="modal" id="emModal"><div class="modal-box"><h3 style="margin:0;">Dispatch Priority Call</h3><input id="cCode" placeholder="10-Code & Call Type"><input id="cLoc" placeholder="Location / Postal"><input id="cDesc" placeholder="Details..."><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCall()">Broadcast</button><button class="btn-dark" onclick="document.getElementById('emModal').classList.remove('open')">Cancel</button></div></div></div>
   <div class="modal" id="citModal"><div class="modal-box"><h3 style="margin:0;">Issue Citation</h3><input id="citPlate" placeholder="License Plate"><input id="citDesc" placeholder="Violation"><input id="citFine" type="number" value="500"><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCitation()">Submit</button><button class="btn-dark" onclick="document.getElementById('citModal').classList.remove('open')">Cancel</button></div></div></div>`;
 }
