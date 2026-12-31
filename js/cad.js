@@ -181,10 +181,10 @@ function render() {
   }
 
   root.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand"><div class="brand-badge">JSFR</div><div><div style="font-weight:800;font-size:15px;">JSFR MDT</div><div style="font-size:11px;color:#64748b;">Southwest Florida RP</div></div></div><div class="sec-lbl">Terminal</div>
-  <button class="nav-btn ${state.view === 'mdt' ? 'active' : ''}" onclick="state.view='mdt';render()">Active Dispatch MDT</button>
-  <button class="nav-btn ${state.view === 'db' ? 'active' : ''}" onclick="state.view='db';render()">Police Database</button>
-  <button class="nav-btn ${state.view === 'codes' ? 'active' : ''}" onclick="state.view='codes';render()"><span>10-Codes & Signals</span><span class="pill-code">10-99</span></button>
-  ${isAdmin() ? `<button class="nav-btn ${state.view === 'admin' ? 'active' : ''}" onclick="state.view='admin';render()"><span>Owner Panel</span><span class="admin-badge">STAFF</span></button>` : ''}
+  <button class="nav-btn ${state.view === 'mdt' ? 'active' : ''}" onclick="goNav('mdt')">Active Dispatch MDT</button>
+  <button class="nav-btn ${state.view === 'db' ? 'active' : ''}" onclick="goNav('db')">Police Database</button>
+  <button class="nav-btn ${state.view === 'codes' ? 'active' : ''}" onclick="goNav('codes')"><span>10-Codes & Signals</span><span class="pill-code">10-99</span></button>
+  ${isAdmin() ? `<button class="nav-btn ${state.view === 'admin' ? 'active' : ''}" onclick="goNav('admin')"><span>Owner Panel</span><span class="admin-badge">STAFF</span></button>` : ''}
   <div class="sec-lbl">Departments</div>${Object.keys(DEPTS).map(k => `<div class="dept-wrap ${state.openDept === k ? 'open' : ''}"><button class="nav-btn ${state.view === 'dept' && state.dept === k ? 'active' : ''}" onclick="clickDept('${k}')"><span>${DEPTS[k].short}</span><span style="display:flex;align-items:center;gap:6px;"><span class="pill-code">${k}</span><span class="chevron">›</span></span></button><div class="sub-list"><div class="sub-inner">${DEPT_TABS.map(([id, lbl]) => `<button class="sub-item ${state.view === 'dept' && state.dept === k && state.subTab === id ? 'active' : ''}" onclick="openDeptSub('${k}','${id}')">${lbl}</button>`).join('')}</div></div></div>`).join('')}</div>
   <div style="border-top:1px solid #182133;padding-top:14px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:13px;">${state.user.username}</div><div style="font-size:11px;color:#64748b;">${state.myStatus}</div></div><button class="btn-dark" style="padding:6px 10px;font-size:11px;" onclick="signOut()">Exit</button></div></aside>
   <main class="main">${(state.signal100 || topCall) ? `<div class="alert-strip"><div><div style="font-size:10.5px;font-weight:800;color:#fca5a5;">${state.signal100 ? '🚨 SIGNAL 100 ACTIVE' : '🚨 PRIORITY CALL #' + topCall.id}</div><div style="font-size:15px;font-weight:800;">${topCall ? topCall.code + ' — ' + topCall.loc : 'Emergency Traffic Only'}</div></div><div style="display:flex;gap:8px;"><button class="btn-dark" onclick="state.signal100=!state.signal100;save();render()">${state.signal100 ? 'Lift Signal 100' : 'Signal 100'}</button>${topCall ? `<button class="btn-dark" onclick="clearCall(${topCall.id})">Code 4</button>` : ''}</div></div>` : ''}
@@ -260,3 +260,31 @@ if (document.readyState === "loading") {
 } else {
   processDiscordLogin();
 }
+
+window.goNav = function(viewName) {
+  state.view = viewName;
+  save();
+  render();
+};
+
+window.clickDept = function(code) {
+  if (state.openDept === code && state.view === 'dept' && state.dept === code) {
+    state.openDept = null;
+  } else {
+    state.openDept = code;
+    state.view = 'dept';
+    state.dept = code;
+    state.subTab = 'overview';
+  }
+  save();
+  render();
+};
+
+window.openDeptSub = function(code, tab) {
+  state.view = 'dept';
+  state.dept = code;
+  state.openDept = code;
+  state.subTab = tab;
+  save();
+  render();
+};
