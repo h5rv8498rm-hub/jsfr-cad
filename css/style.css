@@ -107,3 +107,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI"
 .st-btn { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important; text-transform: none !important; letter-spacing: 0.01em !important; border-radius: 7px !important; font-weight: 600 !important; }
 .live-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 11px; font-weight: 700; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+/* Ensure Modals Stay Hidden Until Clicked & Never Block Typing/Clicks */
+.modal { display: none !important; pointer-events: none !important; }
+.modal.open { display: flex !important; pointer-events: auto !important; }
+input, textarea, select, button { pointer-events: auto !important; position: relative; z-index: 2; }

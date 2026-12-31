@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const savedSess = sessionStorage.getItem('jsfr_session');
   if (savedSess && !window.location.hash.includes('access_token=')) { state.user = JSON.parse(savedSess); }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.user) { sessionStorage.removeItem('jsfr_session'); state.user = null; render(); }
+    
   });
   try { await handleOAuth(); } catch(e) { console.error(e); }
   try { render(); } catch(e) { localStorage.removeItem("jsfr_live_v1"); location.reload(); }
