@@ -1,34 +1,33 @@
-const DEFAULT_CONFIG = {
-  clientId: "1588259801350012930",
-  guildId: "1005565047944269906",
-  webhookUrl: "",
-  roleMap: {
-    OVERSEER: "1574180386714558715",
-    COORDINATOR: "1574184718071767120",
-    FHP: "1574199198931226626",
-    SCSO: "1572589524268089375",
-    SPD: "1573525458841116763",
-    SCFD: "1573802834728853687"
-  }
-};
-
-function activateOfficerSession(userObj) {
-  state.user = userObj;
-  sessionStorage.setItem('jsfr_active_user', JSON.stringify(userObj));
-  const prof = state.roster.find(r => r.discordId === userObj.discordId);
-  if (prof) {
-    prof.name = userObj.username;
-    state.dept = prof.dept;
-    state.openDept = prof.dept;
-    state.view = 'dept';
-    state.subTab = 'overview';
-  } else if (!isAdmin()) {
-    state.view = 'mdt';
-  }
-  save();
-}
 const OWNER_ID = '1297641799996932120';
 const BACKUP_OWNER_ID = '1154719450755498006';
+
+const DEFAULT_CONFIG = {
+  clientId: '1588259801350012930',
+  guildId: '1005565047944269906',
+  webhookUrl: '',
+  ownerRoles: ['1574180386714558715', '1574184718071767120'],
+  rankRoles: [
+    { roleId: '1574184812338487447', dept: 'SCSO', group: 'Command Staff', rank: 'Sarasota County Sheriff' },
+    { roleId: '1574185024373395507', dept: 'SCSO', group: 'Supervisors', rank: 'SCSO Administrator' },
+    { roleId: '1574184874355458120', dept: 'SCSO', group: 'Patrol Officers', rank: 'SCSO Officer' },
+    { roleId: '1572589524268089375', dept: 'SCSO', group: 'Patrol Officers', rank: 'SCSO Deputy' },
+
+    { roleId: '1574185125992726568', dept: 'SPD', group: 'Command Staff', rank: 'SPD Chief' },
+    { roleId: '1574185177662488677', dept: 'SPD', group: 'Supervisors', rank: 'SPD Administrator' },
+    { roleId: '1574185371674087605', dept: 'SPD', group: 'Patrol Officers', rank: 'SPD Officer' },
+    { roleId: '1573525458841116763', dept: 'SPD', group: 'Patrol Officers', rank: 'SPD Officer' },
+
+    { roleId: '1574188118347874375', dept: 'SCFD', group: 'Command Staff', rank: 'SCFD Chief' },
+    { roleId: '1574187987288203294', dept: 'SCFD', group: 'Supervisors', rank: 'SCFD Administrator' },
+    { roleId: '1574188055152033893', dept: 'SCFD', group: 'Patrol Officers', rank: 'SCFD Firefighter' },
+    { roleId: '1573802834728853687', dept: 'SCFD', group: 'Patrol Officers', rank: 'SCFD Firefighter' },
+
+    { roleId: '1574199696488927412', dept: 'FHP', group: 'Command Staff', rank: 'FHP Director' },
+    { roleId: '1574199391810752613', dept: 'FHP', group: 'Supervisors', rank: 'FHP Administrator' },
+    { roleId: '1574199469610639471', dept: 'FHP', group: 'Patrol Officers', rank: 'FHP Trooper' },
+    { roleId: '1574199198931226626', dept: 'FHP', group: 'Patrol Officers', rank: 'FHP Trooper' }
+  ]
+};
 
 const DEPTS = {
   FHP:  { short: 'FL Highway Patrol', name: 'Florida Highway Patrol', sub: 'Statewide Highway & Interstate Enforcement • Troop F' },
@@ -37,7 +36,7 @@ const DEPTS = {
   SCFD: { short: 'Sarasota Fire/EMS', name: 'Sarasota County Fire Department', sub: 'Fire Suppression, Rescue & ALS Medical Services' }
 };
 
-const DEPT_TABS = [['overview','Overview'],['roster','Roster'],['shifts','Shifts'],['leave','Leave'],['docs','Documents'],['logs','Logging']];
+const DEPT_TABS = [['overview','Overview'],['roster','Roster'],['shifts','Shifts'],['leave','Leave'],['docs','Documents & Rules'],['logs','Logging']];
 
 const TEN_CODES = [
   ['10-0','Disappeared'],['10-1','Frequency Change'],['10-3','Stop Transmitting'],['10-4','Affirmative'],
@@ -59,22 +58,10 @@ const CODE_RESPONSES = [['Code 1','No lights, no sirens'],['Code 2','Lights, no 
 const SIGNALS = [['Signal 11','Running Radar'],['Signal 100','Hold all but emergency traffic']];
 const PHONETIC = [['A','Alpha'],['B','Bravo'],['C','Charlie'],['D','Delta'],['E','Echo'],['F','Foxtrot'],['G','Golf'],['H','Hotel'],['I','India'],['J','Juliet'],['K','Kilo'],['L','Lima'],['M','Mike'],['N','November'],['O','Oscar'],['P','Papa'],['Q','Qubec'],['R','Romeo'],['S','Sierra'],['T','Tango'],['U','Union'],['V','Victor'],['W','Whisky'],['X','X-ray'],['Y','Yankee'],['Z','Zebra']];
 
-let state = JSON.parse(localStorage.getItem('jsfr_v11')) || {
+let state = JSON.parse(localStorage.getItem('jsfr_live_v1')) || {
   user: null, view: 'mdt', dept: 'SCSO', subTab: 'overview', openDept: 'SCSO',
   myStatus: '10-8 In Service', inRTO: false, signal100: false,
-  config: {
-    clientId: '1588259801350012930',
-    guildId: '',
-    webhookUrl: '',
-    roleMap: {
-      OVERSEER: '1574180386714558715',
-      COORDINATOR: '1574184718071767120',
-        FHP: '1574199198931226626',
-      SCSO: '1572589524268089375',
-      SPD: '1573525458841116763',
-      SCFD: '1573802834728853687'
-    }
-  },
+  config: DEFAULT_CONFIG,
   admins: [{ name: 'JoJo (Website Owner)', discordId: OWNER_ID }],
   roster: [],
   vehicles: [
@@ -82,181 +69,53 @@ let state = JSON.parse(localStorage.getItem('jsfr_v11')) || {
     { plate: 'SWFL-204', owner: 'Elena Brooks', model: 'White Ford Explorer', flag: '10-31 VALID / CLEAN' }
   ],
   calls: [],
-  citations: [{ id: 3380, plate: 'JSFR-901', desc: '10-66 Reckless Driving & Excessive Speeding', officer: 'JoJo (101)', fine: 800 }],
+  citations: [],
   leaves: [],
-  logs: [{ user: 'JoJo', dept: 'SCSO', action: '10-41 SHIFT_STARTED', detail: 'Beginning Tour of Duty (Callsign 101)', time: '14m ago' }]
+  docs: [
+    { id: 1, dept: 'ALL', title: 'JSFR Emergency Services Standard Operating Procedures', category: 'General Rules', body: '1. Always remain in #RTO while clocked in (10-8).\n2. Use proper 10-Codes and phonetic alphabet on primary dispatch.\n3. Code 3 response requires lights and sirens with due regard at intersections.', author: 'JoJo (Owner)' }
+  ],
+  logs: []
 };
+state.config = { ...DEFAULT_CONFIG, ...(state.config || {}), clientId: DEFAULT_CONFIG.clientId, guildId: DEFAULT_CONFIG.guildId, ownerRoles: DEFAULT_CONFIG.ownerRoles, rankRoles: DEFAULT_CONFIG.rankRoles };
 
-state.config = { ...DEFAULT_CONFIG, ...(state.config || {}), guildId: (state.config && state.config.guildId) || DEFAULT_CONFIG.guildId, clientId: DEFAULT_CONFIG.clientId, roleMap: { ...DEFAULT_CONFIG.roleMap, ...((state.config && state.config.roleMap) || {}) } };
-function save() { localStorage.setItem('jsfr_v11', JSON.stringify(state)); }
-function isAdmin() { return state.user && (state.user.discordId === OWNER_ID || state.admins.some(a => a.discordId === state.user.discordId)); }
-
-function formatDuration(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const h = String(Math.floor(s / 3600)).padStart(2, '0');
-  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const r = String(s % 60).padStart(2, '0');
-  return `${h}:${m}:${r}`;
+function save() { localStorage.setItem('jsfr_live_v1', JSON.stringify(state)); }
+function isAdmin() {
+  if (!state.user) return false;
+  const uid = String(state.user.discordId);
+  return uid === OWNER_ID || uid === BACKUP_OWNER_ID || state.admins.some(a => String(a.discordId) === uid);
 }
-
-function getLiveShiftSec(u) {
-  return u.onDuty && u.shiftStart ? Math.floor((Date.now() - u.shiftStart) / 1000) : 0;
+function isDeptLeader(deptCode) {
+  if (isAdmin()) return true;
+  if (!state.user) return false;
+  const me = state.roster.find(r => String(r.discordId) === String(state.user.discordId) && r.dept === deptCode);
+  return me && (me.group === 'Command Staff' || me.group === 'Supervisors');
 }
-
-/* Update live ticking shift clocks every second without re-rendering inputs */
-setInterval(() => {
-  const topClock = document.getElementById('mdtLiveClock');
-  if (topClock) topClock.innerText = new Date().toTimeString().split(' ')[0];
-  document.querySelectorAll('[data-shift-idx]').forEach(el => {
-    const u = state.roster[parseInt(el.dataset.shiftIdx)];
-    if (u) el.innerText = u.onDuty ? formatDuration(getLiveShiftSec(u)) : '00:00:00';
-  });
-  document.querySelectorAll('[data-total-idx]').forEach(el => {
-    const u = state.roster[parseInt(el.dataset.totalIdx)];
-    if (u) el.innerText = formatDuration((u.pastSeconds || 0) + getLiveShiftSec(u));
-  });
-}, 1000);
-
-function sendHook(title, desc, color = 2466283) {
-  if (!state.config.webhookUrl) return;
-  fetch(state.config.webhookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'JSFR MDT Dispatch', embeds: [{ title, description, color, timestamp: new Date().toISOString() }] }) }).catch(() => {});
-}
-
-async function handleOAuth() {
-  if (!window.location.hash.includes("access_token=")) return;
-  const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
-  const res = await fetch("https://discord.com/oauth2/authorize?client_id=" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } });
-  const u = await res.json();
-  if (u && u.id) {
-    activateOfficerSession({ username: u.global_name || u.username, discordId: u.id, email: u.email || '' });
-    history.replaceState(null, null, window.location.pathname);
-    save(); render();
-  }
-}
-
-async function handleOAuth() {
-  if (!window.location.hash.includes("access_token=")) return;
-  const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
-  try {
-    const u = await (await fetch("https://discord.com" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } })).json();
-    if (u && u.id) {
-      activateOfficerSession({ username: u.global_name || u.username, discordId: u.id, email: u.email || "" });
-      history.replaceState(null, null, window.location.pathname);
-      render();
-    }
-  } catch (e) { console.error(e); }
-}
-
-function signIn() {
-  const cid = state.config.clientId || "1588259801350012930";
-  const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-  const path = "/" + "oauth2/authorize?client_id=" + cid + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20email%20guilds";
-  window.location.href = "https://discord.com" + path;
-}
-
-function signOut() { sessionStorage.removeItem('jsfr_active_user'); state.user = null; save(); render(); }
-function clickDept(code) { state.openDept = (state.openDept === code && state.view === 'dept') ? null : code; state.view = 'dept'; state.dept = code; state.subTab = 'overview'; save(); render(); }
-function openDeptSub(code, tab) { state.view = 'dept'; state.dept = code; state.openDept = code; state.subTab = tab; save(); render(); }
-
-function editCallsign() {
-  const me = state.roster.find(r => r.discordId === state.user.discordId);
-  const next = prompt('Enter your Callsign (e.g., 101 or 2B-14):', me ? me.callsign : '101');
-  if (next && next.trim() && me) { me.callsign = next.trim().toUpperCase(); save(); render(); }
-}
-
-function setStatus(st) {
-  state.myStatus = st;
-  const me = state.roster.find(r => r.discordId === state.user.discordId);
-  if (me) {
-    const goingOff = st.includes('10-7');
-    if (!goingOff && !me.onDuty) { me.onDuty = true; me.shiftStart = Date.now(); }
-    if (goingOff && me.onDuty) { me.pastSeconds = (me.pastSeconds || 0) + getLiveShiftSec(me); me.shiftStart = null; me.onDuty = false; }
-    me.status = st;
-  }
-  state.logs.unshift({ user: state.user.username, dept: state.dept, action: 'STATUS_UPDATE', detail: 'Updated status to ' + st, time: 'Just now' });
-  if (st.includes('10-99')) {
-    state.signal100 = true;
-    state.calls.unshift({ id: Math.floor(500 + Math.random() * 400), code: '10-99 OFFICER IN DISTRESS • ' + state.user.username, loc: 'SIGNAL 100 ACTIVE • ALL UNITS CODE 3', desc: 'Panic beacon triggered.' });
-    sendHook('🚨 10-99 OFFICER IN DISTRESS/DOWN', '**' + state.user.username + '** triggered panic alert!', 15548997);
-  } else { sendHook('📻 Status Update', '**' + state.user.username + '** is now **' + st + '**'); }
-  save(); render();
-}
-
-function toggleSlider(idx) {
-  const u = state.roster[idx];
-  if (!u.onDuty) {
-    u.onDuty = true;
-    u.shiftStart = Date.now();
-    u.status = '10-41 / 10-8 In Service';
-  } else {
-    u.pastSeconds = (u.pastSeconds || 0) + getLiveShiftSec(u);
-    u.shiftStart = null;
-    u.onDuty = false;
-    u.status = '10-42 / 10-7 Off-Duty';
-  }
-  state.logs.unshift({ user: u.name, dept: u.dept, action: u.onDuty ? '10-41 CLOCK_IN' : '10-42 CLOCK_OUT', detail: u.callsign + ' • ' + u.status, time: 'Just now' });
-  sendHook(u.onDuty ? '🟢 10-41 Tour Started — [' + u.dept + '] ' + u.callsign : '🔴 10-42 Tour Ended — [' + u.dept + '] ' + u.callsign, '**' + u.name + '** (' + u.rank + ') is now **' + u.status + '**', u.onDuty ? 1096065 : 15548997);
-  save(); render();
-}
-
-function lookupPlate() {
-  const q = document.getElementById('ncicInput').value.trim().toUpperCase();
-  const f = state.vehicles.find(v => v.plate.includes(q) || v.owner.toUpperCase().includes(q));
-  document.getElementById('ncicOut').innerHTML = f
-    ? '<div style="padding:12px;background:#111827;border:1px solid #2563eb;border-radius:8px;margin-top:10px;"><strong>' + f.plate + '</strong> — ' + f.model + '<br><span style="font-size:12px;color:#94a3b8;">Owner: ' + f.owner + '</span> • <span class="pill-code">' + f.flag + '</span></div>'
-    : '<div style="padding:12px;color:#94a3b8;font-size:13px;">No 10-28 / 10-27 record found for "' + q + '".</div>';
-}
-
-function addCall() {
-  const code = document.getElementById('cCode').value.trim().toUpperCase();
-  const loc = document.getElementById('cLoc').value.trim();
-  const desc = document.getElementById('cDesc').value.trim();
-  if (!code || !loc) return;
-  const id = Math.floor(100 + Math.random() * 899);
-  state.calls.unshift({ id, code, loc, desc });
-  sendHook('🚨 NEW CALL #' + id + ' — ' + code, '**Location:** ' + loc + '\n**Details:** ' + desc, 15548997);
-  document.getElementById('emModal').classList.remove('open');
-  save(); render();
-}
-function clearCall(id) { state.calls = state.calls.filter(c => c.id !== id); save(); render(); }
-
-function addCitation() {
-  const plate = document.getElementById('citPlate').value.trim().toUpperCase();
-  const desc = document.getElementById('citDesc').value.trim();
-  const fine = parseInt(document.getElementById('citFine').value) || 500;
-  if (!plate || !desc) return;
-  const id = Math.floor(3381 + Math.random() * 600);
-  state.citations.unshift({ id, plate, desc, officer: state.user.username, fine });
-  sendHook('📄 Citation #' + id, '**Plate:** ' + plate + '\n**Offense:** ' + desc + '\n**Fine:** $' + fine);
-  document.getElementById('citModal').classList.remove('open');
-  save(); render();
-}
-function deleteCitation(id) { if (isAdmin()) { state.citations = state.citations.filter(c => c.id !== id); save(); render(); } }
-function addLeave() { const r = document.getElementById('loaReason').value.trim(); if (r) { state.leaves.unshift({ user: state.user.username, dept: state.dept, reason: r, dates: document.getElementById('loaDates').value.trim() || '3 Days' }); save(); render(); } }
-function removeLeave(i) { if (isAdmin()) { state.leaves.splice(i, 1); save(); render(); } }
-function grantAdmin() { const n = document.getElementById('admName').value.trim(), id = document.getElementById('admId').value.trim(); if (isAdmin() && n && id) { state.admins.push({ name: n, discordId: id }); save(); render(); } }
-function revokeAdmin(id) { if (isAdmin() && id !== OWNER_ID) { state.admins = state.admins.filter(a => a.discordId !== id); save(); render(); } }
-function addOfficer() {
-  const name = document.getElementById('oName').value.trim(), discordId = document.getElementById('oId').value.trim();
-  if (!isAdmin() || !name || !discordId) return;
-  state.roster.push({ name, discordId, dept: document.getElementById('oDept').value, group: document.getElementById('oGroup').value, rank: document.getElementById('oRank').value.trim() || 'Officer', callsign: document.getElementById('oCall').value.trim().toUpperCase() || '1A-10', status: '10-7 Off-Duty', onDuty: false, shiftStart: null, pastSeconds: 0 });
-  save(); render();
-}
-function removeOfficer(i) { if (isAdmin()) { state.roster.splice(i, 1); save(); render(); } }
-function saveCfg() { if (isAdmin()) { state.config = { clientId: document.getElementById('cfgClient').value.trim(), guildId: document.getElementById('cfgGuild').value.trim(), webhookUrl: document.getElementById('cfgHook').value.trim() }; save(); alert('Discord settings saved!'); } }
-function filterCodes() { const q = (document.getElementById('tcSearch')?.value || '').toLowerCase(); document.querySelectorAll('#tcBody tr').forEach(tr => tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none'); }
 
 function render() {
   const root = document.getElementById('app');
   if (!state.user) {
-    root.innerHTML = `<div class="login-wrap"><div class="login-card"><div class="login-left"><div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="brand-badge">JSFR</div><div><div style="font-weight:800;font-size:14px;">JSFR CAD</div><div style="font-size:11px;color:#64748b;">Southwest Florida RP</div></div></div><div><div class="crest" style="margin:0 auto;">JSFR</div><div class="clock-big mono">${new Date().toTimeString().split(' ')[0]}</div></div><div style="font-size:11px;color:#475569;">JoJo's Southwest Florida Roleplay</div></div><div class="login-right"><h2 style="margin:0 0 6px;">Sign in to continue</h2><p style="margin:0 0 20px;font-size:13px;color:#64748b;">Verify with Discord to enter your MDT.</p><button class="btn-discord" onclick="signIn()">Sign in with Discord</button></div></div></div>`;
+    root.innerHTML = `<div class="login-wrap"><div class="login-card"><div class="login-left"><div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="brand-badge">JSFR</div><div><div style="font-weight:800;font-size:14px;">JSFR CAD</div><div style="font-size:11px;color:#64748b;">Southwest Florida RP</div></div></div><div><div class="crest" style="margin:0 auto;">JSFR</div><div class="clock-big mono">${new Date().toTimeString().split(' ')[0]}</div></div><div style="font-size:11px;color:#475569;">JoJo's Southwest Florida Roleplay</div></div><div class="login-right"><h2 style="margin:0 0 6px;">Sign in to continue</h2><p style="margin:0 0 22px;font-size:13px;color:#64748b;">Verify with Discord to sync your JSFR roles & MDT workspace.</p><button class="btn-discord" onclick="signIn()">Sign in with Discord</button><div class="step"><span class="step-num">1</span><span>Discord confirms your identity</span></div><div class="step"><span class="step-num">2</span><span>Auto-syncs your JSFR server roles</span></div><div class="step"><span class="step-num">3</span><span>Opens your assigned department</span></div></div></div></div>`;
+    return;
+  }
+
+  const myProf = state.roster.find(r => String(r.discordId) === String(state.user.discordId));
+  if (!myProf && !isAdmin()) {
+    root.innerHTML = `<div class="login-wrap"><div class="login-card" style="grid-template-columns:1fr;max-width:500px;"><div class="login-right" style="padding:36px;">
+      <span class="pill-code mono" style="margin-bottom:10px;">DISCORD CONNECTED • ${state.user.username}</span>
+      <h2 style="margin:6px 0 8px;">Select Your JSFR Department</h2>
+      <p style="margin:0 0 20px;font-size:13px;color:#94a3b8;">Your Discord roles haven't been synced yet. Choose the exact department channel you are in on our Discord server to enter the CAD:</p>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <select id="regDept">${Object.entries(DEPTS).map(([k, v]) => `<option value="${k}">${v.name} (${k})</option>`).join('')}</select>
+        <input id="regCall" placeholder="Requested Callsign (e.g., 2B-14)">
+        <button class="btn-discord" style="margin:4px 0 0;" onclick="registerOfficer()">Enter Department Terminal</button>
+      </div>
+    </div></div></div>`;
     return;
   }
 
   const activeUnits = state.roster.filter(u => u.onDuty);
-  const me = state.roster.find(r => r.discordId === state.user.discordId);
-  const myIdx = me ? state.roster.indexOf(me) : 0;
-  const myCallsign = me ? me.callsign : '101';
+  const myIdx = myProf ? state.roster.indexOf(myProf) : 0;
+  const myCallsign = myProf ? myProf.callsign : '101';
   const topCall = state.calls[0];
   const quickStatuses = ['10-8 In Service', '10-6 Busy', '10-11 Traffic Stop', '10-97 En Route', '10-23 On Scene', '10-7 Off-Duty'];
 
@@ -266,28 +125,32 @@ function render() {
       <div class="stats-4">
         <div class="stat-box"><div class="stat-k">On Patrol (10-8)</div><div class="stat-v" style="color:#34d399;">${activeUnits.length} Units</div></div>
         <div class="stat-box"><div class="stat-k">Active Calls</div><div class="stat-v">${state.calls.length} Calls</div></div>
-        <div class="stat-box"><div class="stat-k">Your Current Shift</div><div class="stat-v mono" data-shift-idx="${myIdx}">${me && me.onDuty ? formatDuration(getLiveShiftSec(me)) : '00:00:00'}</div></div>
+        <div class="stat-box"><div class="stat-k">Your Current Shift</div><div class="stat-v mono" data-shift-idx="${myIdx}">${myProf && myProf.onDuty ? formatDuration(getLiveShiftSec(myProf)) : '00:00:00'}</div></div>
         <div class="stat-box"><div class="stat-k">Channel Status</div><div class="stat-v" style="color:${state.signal100 ? '#f87171' : '#34d399'};">${state.signal100 ? 'SIGNAL 100' : 'NORMAL'}</div></div>
       </div>
-      <div class="panel"><div class="panel-top"><h3>JSFR Departments — Quick Overview</h3></div><div class="grid-3">${Object.entries(DEPTS).map(([code, d]) => { const m = state.roster.filter(r => r.dept === code); return `<div class="unit-tile" style="cursor:pointer;" onclick="openDeptSub('${code}','overview')"><div><span class="pill-code mono">${code}</span><div style="font-weight:700;margin-top:5px;">${d.name}</div><div style="font-size:11.5px;color:#64748b;">${m.filter(x => x.onDuty).length} On Duty • ${m.length} Roster</div></div><span style="color:#64748b;font-size:18px;">›</span></div>`; }).join('')}</div></div>
+      <div class="panel"><div class="panel-top"><h3>JSFR Emergency Services — 4 Divisions</h3></div><div class="grid-2">${Object.entries(DEPTS).map(([code, d]) => { const m = state.roster.filter(r => r.dept === code); return `<div class="unit-tile" style="cursor:pointer;" onclick="openDeptSub('${code}','overview')"><div><span class="pill-code mono">${code}</span><div style="font-weight:700;margin-top:5px;">${d.name}</div><div style="font-size:11.5px;color:#64748b;">${m.filter(x => x.onDuty).length} On Duty • ${m.length} Roster</div></div><span style="color:#64748b;font-size:18px;">›</span></div>`; }).join('')}</div></div>
       <div class="grid-2">
         <div class="panel"><div class="panel-top"><h3>NCIC Plate & License Check (10-27 / 10-28)</h3></div><div style="display:flex;gap:8px;"><input id="ncicInput" placeholder="Plate (JSFR-901) or name..." style="flex:1;"><button class="btn-blue" onclick="lookupPlate()">Query</button></div><div id="ncicOut"><div style="padding:12px;color:#64748b;font-size:13px;">Ready for query.</div></div></div>
         <div class="panel"><div class="panel-top"><h3>Active Priority Calls (${state.calls.length})</h3><button class="btn-blue" onclick="document.getElementById('emModal').classList.add('open')">+ New Call</button></div>${state.calls.length ? state.calls.map(c => `<div class="unit-tile"><div><div style="font-weight:800;font-size:13px;color:#f87171;">#${c.id} • ${c.code}</div><div style="font-size:12.5px;">${c.loc}</div><div style="font-size:11.5px;color:#94a3b8;">${c.desc}</div></div><button class="btn-dark" onclick="clearCall(${c.id})">Code 4</button></div>`).join('') : '<div style="color:#64748b;font-size:13px;padding:10px;">Code 4 — No active emergency calls.</div>'}</div>
       </div>`;
   } else if (state.view === 'dept') {
     const d = DEPTS[state.dept], members = state.roster.filter(r => r.dept === state.dept), onDutyCount = members.filter(m => m.onDuty).length, deptLeaves = state.leaves.filter(l => l.dept === state.dept), deptLogs = state.logs.filter(l => l.dept === state.dept);
+    const canManageDept = isDeptLeader(state.dept);
     let sub = '';
     if (state.subTab === 'overview') {
       sub = `<div class="stats-4"><div class="stat-box"><div class="stat-k">Roster</div><div class="stat-v">${members.length}</div></div><div class="stat-box"><div class="stat-k">On Patrol (10-8)</div><div class="stat-v" style="color:#34d399;">${onDutyCount}</div></div><div class="stat-box"><div class="stat-k">Off-Duty (10-7)</div><div class="stat-v">${members.length - onDutyCount}</div></div><div class="stat-box"><div class="stat-k">On Leave</div><div class="stat-v">${deptLeaves.length}</div></div></div>
       <div class="grid-3">${['Command Staff','Supervisors','Patrol Officers'].map(grp => { const list = members.filter(m => m.group === grp); return `<div class="rank-col"><div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#93c5fd;text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #1b263b;"><span>${grp}</span><span>${list.filter(x => x.onDuty).length}/${list.length}</span></div>${list.length ? list.map(u => { const idx = state.roster.indexOf(u); return `<div class="unit-tile"><div><span class="pill-code mono">${u.callsign}</span><div style="font-weight:700;margin-top:4px;">${u.name}</div><div style="font-size:11.5px;color:#64748b;">${u.rank}</div></div><div class="slider ${u.onDuty ? 'on' : ''}" onclick="toggleSlider(${idx})"><div class="track"></div><span>${u.onDuty ? 'On Duty' : 'Off Duty'}</span></div></div>`; }).join('') : '<div style="color:#475569;font-size:12.5px;text-align:center;padding:20px;">No personnel assigned</div>'}</div>`; }).join('')}</div>`;
     } else if (state.subTab === 'roster') {
-      sub = `<div class="panel"><div class="panel-top"><h3>${d.name} Roster</h3></div><table><thead><tr><th>Callsign</th><th>Officer</th><th>Discord ID</th><th>Rank</th><th>Toggle</th></tr></thead><tbody>${members.map(u => { const idx = state.roster.indexOf(u); return `<tr><td><span class="pill-code mono">${u.callsign}</span></td><td><strong>${u.name}</strong></td><td class="mono" style="color:#64748b;">${u.discordId}</td><td>${u.rank}</td><td><div class="slider ${u.onDuty ? 'on' : ''}" style="align-items:flex-start;" onclick="toggleSlider(${idx})"><div class="track"></div></div></td></tr>`; }).join('')}</tbody></table></div>`;
+      sub = `<div class="panel"><div class="panel-top"><h3>${d.name} Roster</h3></div><table><thead><tr><th>Callsign</th><th>Officer</th><th>Rank Group</th><th>Exact Rank</th><th>Toggle</th></tr></thead><tbody>${members.map(u => { const idx = state.roster.indexOf(u); return `<tr><td><span class="pill-code mono">${u.callsign}</span></td><td><strong>${u.name}</strong></td><td>${u.group}</td><td>${u.rank}</td><td><div class="slider ${u.onDuty ? 'on' : ''}" style="align-items:flex-start;" onclick="toggleSlider(${idx})"><div class="track"></div></div></td></tr>`; }).join('')}</tbody></table></div>`;
     } else if (state.subTab === 'shifts') {
       sub = `<div class="panel"><div class="panel-top"><h3>Live Shift Clock & Duty Hours</h3><span class="live-badge"><span class="live-dot"></span>REAL-TIME STOPWATCH</span></div><table><thead><tr><th>Callsign</th><th>Officer</th><th>Rank</th><th>Status</th><th>Active Shift Timer</th><th>Total Logged Time</th><th>Clock In / Out</th></tr></thead><tbody>${members.map(u => { const idx = state.roster.indexOf(u); return `<tr><td><span class="pill-code mono">${u.callsign}</span></td><td><strong>${u.name}</strong></td><td>${u.rank}</td><td>${u.onDuty ? '<span class="live-badge"><span class="live-dot"></span>On Duty</span>' : '<span style="color:#64748b;">Off-Duty</span>'}</td><td class="shift-timer" data-shift-idx="${idx}" style="font-weight:800;color:${u.onDuty ? '#34d399' : '#64748b'};font-size:14px;">${u.onDuty ? formatDuration(getLiveShiftSec(u)) : '00:00:00'}</td><td class="shift-timer" data-total-idx="${idx}" style="color:#cbd5e1;">${formatDuration((u.pastSeconds || 0) + getLiveShiftSec(u))}</td><td><div class="slider ${u.onDuty ? 'on' : ''}" style="align-items:flex-start;" onclick="toggleSlider(${idx})"><div class="track"></div></div></td></tr>`; }).join('')}</tbody></table></div>`;
     } else if (state.subTab === 'leave') {
-      sub = `<div class="panel"><div class="panel-top"><h3>Leave (LOA)</h3></div><div style="display:flex;gap:10px;margin-bottom:16px;"><input id="loaReason" placeholder="Reason..." style="flex:2;"><input id="loaDates" placeholder="Duration" style="flex:1;"><button class="btn-blue" onclick="addLeave()">Submit</button></div>${deptLeaves.length ? deptLeaves.map((l, i) => `<div class="unit-tile"><div><strong>${l.user}</strong> — ${l.reason}</div><div style="display:flex;gap:8px;"><span class="pill-code">${l.dates}</span>${isAdmin() ? `<button class="btn-danger" onclick="removeLeave(${i})">Remove</button>` : ''}</div></div>`).join('') : '<div style="color:#64748b;text-align:center;padding:20px;">No active leave requests.</div>'}</div>`;
+      sub = `<div class="panel"><div class="panel-top"><h3>Leave (LOA)</h3></div><div style="display:flex;gap:10px;margin-bottom:16px;"><input id="loaReason" placeholder="Reason..." style="flex:2;"><input id="loaDates" placeholder="Duration" style="flex:1;"><button class="btn-blue" onclick="addLeave()">Submit</button></div>${deptLeaves.length ? deptLeaves.map((l, i) => `<div class="unit-tile"><div><strong>${l.user}</strong> — ${l.reason}</div><div style="display:flex;gap:8px;"><span class="pill-code">${l.dates}</span>${canManageDept ? `<button class="btn-danger" onclick="removeLeave(${i})">Remove</button>` : ''}</div></div>`).join('') : '<div style="color:#64748b;text-align:center;padding:20px;">No active leave requests.</div>'}</div>`;
     } else if (state.subTab === 'docs') {
-      sub = `<div class="panel"><div class="panel-top"><h3>Department SOPs</h3></div><div class="unit-tile"><div><strong>${state.dept} Standard Operating Procedures</strong></div><span class="pill-code">OFFICIAL</span></div></div>`;
+      const deptDocs = state.docs.filter(doc => doc.dept === state.dept || doc.dept === 'ALL');
+      sub = `${canManageDept ? `<div class="panel"><div class="panel-top"><h3>Publish Department Rules / SOP Document (Command & Admins)</h3></div><div style="display:flex;flex-direction:column;gap:10px;"><div style="display:flex;gap:10px;"><input id="docTitle" placeholder="Document Title (e.g., Pursuit Policy)" style="flex:2;"><input id="docCat" placeholder="Category (e.g., Rules / SOP)" style="flex:1;"></div><textarea id="docBody" rows="3" placeholder="Write rules, uniform guidelines, or patrol procedures here..." style="background:#080b12;border:1px solid #22304d;color:#fff;padding:10px;border-radius:8px;font-family:inherit;font-size:13px;"></textarea><button class="btn-blue" style="align-self:flex-start;" onclick="addDoc()">+ Publish to ${state.dept} Documents</button></div></div>` : ''}
+      <div class="panel"><div class="panel-top"><h3>${d.name} — Rules & SOP Documents (${deptDocs.length})</h3></div>
+      ${deptDocs.map(doc => `<div class="unit-tile" style="flex-direction:column;align-items:stretch;"><div style="display:flex;justify-content:space-between;align-items:center;"><div><span class="pill-code">${doc.category}</span> <strong style="margin-left:8px;font-size:14px;">${doc.title}</strong></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:11px;color:#64748b;">By ${doc.author}</span>${canManageDept && doc.dept !== 'ALL' ? `<button class="btn-danger" onclick="deleteDoc(${doc.id})">Delete</button>` : ''}</div></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;font-size:13px;color:#cbd5e1;white-space:pre-line;">${doc.body}</div></div>`).join('')}</div>`;
     } else if (state.subTab === 'logs') {
       sub = `<div class="panel"><div class="panel-top"><h3>Activity Log</h3></div><table><thead><tr><th>Member</th><th>Action</th><th>Details</th><th>Time</th></tr></thead><tbody>${deptLogs.map(l => `<tr><td><strong>${l.user}</strong></td><td><span class="pill-code mono">${l.action}</span></td><td>${l.detail}</td><td style="color:#64748b;">${l.time}</td></tr>`).join('')}</tbody></table></div>`;
     }
@@ -303,21 +166,8 @@ function render() {
   } else if (state.view === 'admin' && isAdmin()) {
     main = `<div style="margin-bottom:20px;"><span class="admin-badge">PRIVATE OWNER & STAFF COMMAND</span><h1 style="margin:8px 0 4px;font-size:24px;">Owner Control & Permissions Center</h1></div>
     <div class="grid-2"><div class="panel"><div class="panel-top"><h3>1. Grant / Revoke Website Admin Powers</h3></div><div style="display:flex;gap:8px;margin-bottom:14px;"><input id="admName" placeholder="Username" style="flex:1;"><input id="admId" placeholder="Discord ID" style="flex:1;"><button class="btn-blue" onclick="grantAdmin()">Grant</button></div>${state.admins.map(a => `<div class="unit-tile"><div><strong>${a.name}</strong> <span class="mono" style="font-size:11px;color:#64748b;">(${a.discordId})</span></div>${a.discordId === OWNER_ID ? '<span class="admin-badge">OWNER</span>' : `<button class="btn-danger" onclick="revokeAdmin('${a.discordId}')">Revoke</button>`}</div>`).join('')}</div>
-    <div class="panel"><div class="panel-top"><h3>2. Discord Server Roles & Webhook Sync</h3></div><div style="display:flex;flex-direction:column;gap:8px;">
-  <input id="cfgGuild" placeholder="JSFR Server (Guild) ID" value="${state.config.guildId || ""}">
-  <input id="cfgHook" placeholder="Discord Webhook URL (Logs & Alerts)" value="${state.config.webhookUrl || ""}">
-  <div style="font-size:11px;font-weight:700;color:#93c5fd;margin-top:4px;">DISCORD ROLE IDs (Auto-assigns officers on login):</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-    <input id="roleOWNER" placeholder="Owner / High Command Role ID" value="${(state.config.roleMap||{}).OWNER || ""}">
-        <input id="roleLCSO" placeholder="Lee County Sheriff Role ID" value="${(state.config.roleMap||{}).LCSO || ""}">
-    <input id="roleFHP" placeholder="FL Highway Patrol Role ID" value="${(state.config.roleMap||{}).FHP || ""}">
-    <input id="roleSCSO" placeholder="Sarasota Sheriff Role ID" value="${(state.config.roleMap||{}).SCSO || ""}">
-    <input id="roleSPD" placeholder="Sarasota PD Role ID" value="${(state.config.roleMap||{}).SPD || ""}">
-    <input id="roleSCFD" placeholder="Sarasota Fire/EMS Role ID" value="${(state.config.roleMap||{}).SCFD || ""}">
-  </div>
-  <button class="btn-blue" onclick="saveRoleMap()">Save Discord Role Sync & Webhook</button>
-</div></div></div>
-    <div class="panel"><div class="panel-top"><h3>3. Add / Remove Department Personnel</h3></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;"><input id="oName" placeholder="Username"><input id="oId" placeholder="Discord ID"><select id="oDept">${Object.keys(DEPTS).map(k => `<option value="${k}">${k}</option>`).join('')}</select><select id="oGroup"><option>Command Staff</option><option>Supervisors</option><option selected>Patrol Officers</option></select><input id="oRank" placeholder="Rank"><input id="oCall" placeholder="Callsign"><button class="btn-blue" onclick="addOfficer()">+ Add</button></div><table><thead><tr><th>Dept</th><th>Callsign</th><th>Officer</th><th>Rank</th><th>Action</th></tr></thead><tbody>${state.roster.map((u, i) => `<tr><td><span class="pill-code mono">${u.dept}</span></td><td class="mono">${u.callsign}</td><td><strong>${u.name}</strong></td><td>${u.rank}</td><td><button class="btn-danger" onclick="removeOfficer(${i})">Remove</button></td></tr>`).join('')}</tbody></table></div>`;
+    <div class="panel"><div class="panel-top"><h3>2. Main Discord Server & Webhook Sync</h3></div><div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Connected to Server ID <strong class="mono">${DEFAULT_CONFIG.guildId}</strong> with all 12 SCSO, SPD, SCFD & FHP rank roles active.</div><div style="display:flex;flex-direction:column;gap:10px;"><input id="cfgHook" placeholder="Discord Webhook URL (Logs & Alerts)" value="${state.config.webhookUrl || ''}"><button class="btn-blue" onclick="saveWebhook()">Save Webhook URL</button></div></div></div>
+    <div class="panel"><div class="panel-top"><h3>3. Manage Department Personnel & Ranks</h3></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;"><input id="oName" placeholder="Username"><input id="oId" placeholder="Discord ID"><select id="oDept">${Object.keys(DEPTS).map(k => `<option value="${k}">${k}</option>`).join('')}</select><select id="oGroup"><option>Command Staff</option><option>Supervisors</option><option selected>Patrol Officers</option></select><input id="oRank" placeholder="Rank"><input id="oCall" placeholder="Callsign"><button class="btn-blue" onclick="addOfficer()">+ Add</button></div><table><thead><tr><th>Dept</th><th>Callsign</th><th>Officer</th><th>Group</th><th>Rank</th><th>Action</th></tr></thead><tbody>${state.roster.map((u, i) => `<tr><td><span class="pill-code mono">${u.dept}</span></td><td class="mono">${u.callsign}</td><td><strong>${u.name}</strong></td><td>${u.group}</td><td>${u.rank}</td><td><button class="btn-danger" onclick="removeOfficer(${i})">Remove</button></td></tr>`).join('')}</tbody></table></div>`;
   }
 
   root.innerHTML = `<div class="shell"><aside class="sidebar"><div><div class="brand"><div class="brand-badge">JSFR</div><div><div style="font-weight:800;font-size:15px;">JSFR MDT</div><div style="font-size:11px;color:#64748b;">Southwest Florida RP</div></div></div><div class="sec-lbl">Terminal</div>
@@ -333,20 +183,12 @@ function render() {
   <div class="modal" id="citModal"><div class="modal-box"><h3 style="margin:0;">Issue Citation</h3><input id="citPlate" placeholder="License Plate"><input id="citDesc" placeholder="Violation"><input id="citFine" type="number" value="500"><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCitation()">Submit</button><button class="btn-dark" onclick="document.getElementById('citModal').classList.remove('open')">Cancel</button></div></div></div>`;
 }
 
-(function enforceTabSecurity() {
-  const active = sessionStorage.getItem('jsfr_active_user');
-  if (!active && !window.location.hash.includes('access_token=')) {
-    state.user = null;
-  } else if (active) {
-    state.user = JSON.parse(active);
-  }
+document.addEventListener('DOMContentLoaded', async () => {
+  const savedSess = sessionStorage.getItem('jsfr_session');
+  if (savedSess && !window.location.hash.includes('access_token=')) { state.user = JSON.parse(savedSess); }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.user) {
-      sessionStorage.removeItem('jsfr_active_user');
-      state.user = null;
-      render();
-    }
+    if (document.hidden && state.user) { sessionStorage.removeItem('jsfr_session'); state.user = null; render(); }
   });
-})();
-
-document.addEventListener('DOMContentLoaded', () => { handleOAuth(); render(); });
+  await handleOAuth();
+  render();
+});
