@@ -5,7 +5,6 @@ const DEFAULT_CONFIG = {
   roleMap: {
     OVERSEER: "1574180386714558715",
     COORDINATOR: "1574184718071767120",
-    FMPD: "",
     FHP: "1574199198931226626",
     SCSO: "1572589524268089375",
     SPD: "1573525458841116763",
@@ -32,7 +31,6 @@ const OWNER_ID = '1297641799996932120';
 const BACKUP_OWNER_ID = '1154719450755498006';
 
 const DEPTS = {
-  FMPD: { short: 'Fort Myers PD', name: 'Fort Myers Police Department', sub: 'Municipal Law Enforcement • City of Fort Myers' },
   FHP:  { short: 'FL Highway Patrol', name: 'Florida Highway Patrol', sub: 'Statewide Highway & Interstate Enforcement • Troop F' },
   SCSO: { short: 'Sarasota Sheriff', name: "Sarasota County Sheriff's Office", sub: 'County Law Enforcement • Sarasota County' },
   SPD:  { short: 'Sarasota PD', name: 'Sarasota Police Department', sub: 'City Patrol & Traffic Enforcement • Sarasota' },
@@ -71,8 +69,7 @@ let state = JSON.parse(localStorage.getItem('jsfr_v11')) || {
     roleMap: {
       OVERSEER: '1574180386714558715',
       COORDINATOR: '1574184718071767120',
-      FMPD: '',
-      FHP: '1574199198931226626',
+        FHP: '1574199198931226626',
       SCSO: '1572589524268089375',
       SPD: '1573525458841116763',
       SCFD: '1573802834728853687'
@@ -312,8 +309,7 @@ function render() {
   <div style="font-size:11px;font-weight:700;color:#93c5fd;margin-top:4px;">DISCORD ROLE IDs (Auto-assigns officers on login):</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
     <input id="roleOWNER" placeholder="Owner / High Command Role ID" value="${(state.config.roleMap||{}).OWNER || ""}">
-    <input id="roleFMPD" placeholder="Fort Myers PD Role ID" value="${(state.config.roleMap||{}).FMPD || ""}">
-    <input id="roleLCSO" placeholder="Lee County Sheriff Role ID" value="${(state.config.roleMap||{}).LCSO || ""}">
+        <input id="roleLCSO" placeholder="Lee County Sheriff Role ID" value="${(state.config.roleMap||{}).LCSO || ""}">
     <input id="roleFHP" placeholder="FL Highway Patrol Role ID" value="${(state.config.roleMap||{}).FHP || ""}">
     <input id="roleSCSO" placeholder="Sarasota Sheriff Role ID" value="${(state.config.roleMap||{}).SCSO || ""}">
     <input id="roleSPD" placeholder="Sarasota PD Role ID" value="${(state.config.roleMap||{}).SPD || ""}">
