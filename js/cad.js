@@ -390,3 +390,63 @@ window.goNav = function(v) {
   save();
   render();
 };
+
+state.bolos = state.bolos || [
+  { id: 101, subject: 'Black Dodge Charger • JSFR-901', reason: '10-66 Reckless Driving & Felony Evasion (Last seen Postal 208)', by: 'SCSO Dispatch' }
+];
+
+window.updateMyPostal = function() {
+  if (!state.user) return;
+  const me = state.roster.find(r => String(r.discordId) === String(state.user.discordId));
+  const next = prompt('Enter your current Postal / Location (e.g., Postal 204 • Tamiami Trail):', (me && me.postal) || 'Postal 104 • Downtown');
+  if (next && next.trim()) {
+    if (me) me.postal = next.trim();
+    state.logs.unshift({ user: state.user.username, dept: state.dept, action: '10-20 LOCATION', detail: 'Updated location to ' + next.trim(), time: 'Just now' });
+    save();
+    render();
+  }
+};
+
+window.addBolo = function() {
+  const subject = prompt('BOLO Vehicle / Suspect (e.g., Red Mustang • Plate SWFL-88):');
+  if (!subject || !subject.trim()) return;
+  const reason = prompt('Offense / 10-Code (e.g., 10-68 Armed Robbery • Code 5):') || '10-30 Wanted Suspect';
+  const id = Math.floor(100 + Math.random() * 899);
+  state.bolos.unshift({ id, subject: subject.trim(), reason: reason.trim(), by: state.user.username });
+  sendHook('🚨 NEW BOLO #' + id, '**Target:** ' + subject.trim() + '\n**Reason:** ' + reason.trim(), 15548997);
+  save();
+  render();
+};
+
+window.clearBolo = function(id) {
+  state.bolos = state.bolos.filter(b => b.id !== id);
+  save();
+  render();
+};
+
+const origRender = render;
+window.render = function() {
+  origRender();
+  if (state.user && state.view === 'mdt') {
+    const mainEl = document.querySelector('.main');
+    if (mainEl && !document.getElementById('realismPanel')) {
+      const activeList = state.roster.filter(u => u.onDuty);
+      const extra = document.createElement('div');
+      extra.id = 'realismPanel';
+      extra.className = 'grid-2';
+      extra.style.marginTop = '20px';
+      extra.innerHTML = `
+        <div class="panel">
+          <div class="panel-top"><h3>📍 Live Unit Locations (10-20)</h3><button class="btn-blue" onclick="updateMyPostal()">Update My 10-20</button></div>
+          ${activeList.length ? activeList.map(u => `<div class="unit-tile"><div><span class="pill-code mono">${u.callsign}</span> <strong style="margin-left:6px;">${u.name}</strong><div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">${u.postal || 'Postal 101 • Patrol Sector 1'}</div></div><span class="live-badge"><span class="live-dot"></span>${u.dept}</span></div>`).join('') : '<div style="color:#71717a;font-size:13px;padding:10px;">No units clocked on duty yet.</div>'}
+        </div>
+        <div class="panel">
+          <div class="panel-top"><h3>🚨 Active BOLOs & Warrants (10-30)</h3><button class="btn-blue" onclick="addBolo()">+ Post BOLO</button></div>
+          ${state.bolos.length ? state.bolos.map(b => `<div class="unit-tile"><div><div style="font-weight:800;font-size:13px;color:#fbbf24;">BOLO #${b.id} • ${b.subject}</div><div style="font-size:12px;color:#cbd5e1;margin-top:2px;">${b.reason}</div><div style="font-size:11px;color:#64748b;margin-top:2px;">Issued by ${b.by}</div></div><button class="btn-dark" onclick="clearBolo(${b.id})">10-15 Clear</button></div>`).join('') : '<div style="color:#71717a;font-size:13px;padding:10px;">No active BOLOs or warrants.</div>'}
+        </div>
+      `;
+      mainEl.appendChild(extra);
+    }
+  }
+};
+if (state.user) window.render();
