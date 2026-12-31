@@ -102,9 +102,15 @@ async function handleOAuth() {
 }
 
 function signIn() {
+  const cid = state.config.clientId || "1588259801350012930";
+  if (window.location.protocol.startsWith("http")) {
+    const redir = encodeURIComponent(window.location.origin + window.location.pathname);
+    window.location.href = "https://discord.com?client_id=" + cid + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
+    return;
+  }
   if (state.config.clientId && window.location.protocol.startsWith("http")) {
     const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = "https://discord.com" + "/oauth2/authorize?client_id=" + state.config.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
+    window.location.href = "https://discord.com?client_id=" + state.config.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
     return;
   }
   state.user = { username: document.getElementById("inName")?.value.trim() || "JoJo", discordId: document.getElementById("inId")?.value.trim() || OWNER_ID };
@@ -206,7 +212,7 @@ function filterCodes() { const q = (document.getElementById('tcSearch')?.value |
 function render() {
   const root = document.getElementById('app');
   if (!state.user) {
-    root.innerHTML = `<div class="login-wrap"><div class="login-card"><div class="login-left"><div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="brand-badge">JSFR</div><div><div style="font-weight:800;font-size:14px;">JSFR CAD</div><div style="font-size:11px;color:#64748b;">Southwest Florida RP</div></div></div><div><div class="crest" style="margin:0 auto;">JSFR</div><div class="clock-big mono">${new Date().toTimeString().split(' ')[0]}</div></div><div style="font-size:11px;color:#475569;">JoJo's Southwest Florida Roleplay</div></div><div class="login-right"><h2 style="margin:0 0 6px;">Sign in to continue</h2><p style="margin:0 0 20px;font-size:13px;color:#64748b;">Verify with Discord to enter your MDT.</p><button class="btn-discord" onclick="signIn()">Sign in with Discord</button><div style="margin-top:16px;padding-top:14px;border-top:1px solid #1e293b;"><div style="font-size:11px;color:#64748b;margin-bottom:8px;">Test Login (Owner ID unlocks Owner Panel):</div><div style="display:flex;gap:8px;"><input id="inName" value="JoJo" style="flex:1;"><input id="inId" value="${OWNER_ID}" style="flex:1;"></div></div></div></div></div>`;
+    root.innerHTML = `<div class="login-wrap"><div class="login-card"><div class="login-left"><div style="display:flex;align-items:center;gap:10px;width:100%;"><div class="brand-badge">JSFR</div><div><div style="font-weight:800;font-size:14px;">JSFR CAD</div><div style="font-size:11px;color:#64748b;">Southwest Florida RP</div></div></div><div><div class="crest" style="margin:0 auto;">JSFR</div><div class="clock-big mono">${new Date().toTimeString().split(' ')[0]}</div></div><div style="font-size:11px;color:#475569;">JoJo's Southwest Florida Roleplay</div></div><div class="login-right"><h2 style="margin:0 0 6px;">Sign in to continue</h2><p style="margin:0 0 20px;font-size:13px;color:#64748b;">Verify with Discord to enter your MDT.</p><button class="btn-discord" onclick="signIn()">Sign in with Discord</button></div></div></div>`;
     return;
   }
 
