@@ -1,3 +1,17 @@
+const DEFAULT_CONFIG = {
+  clientId: "1588259801350012930",
+  guildId: "1005565047944269906",
+  webhookUrl: "",
+  roleMap: {
+    OVERSEER: "1574180386714558715",
+    COORDINATOR: "1574184718071767120",
+    FMPD: "",
+    FHP: "1574199198931226626",
+    SCSO: "1572589524268089375",
+    SPD: "1573525458841116763",
+    SCFD: "1573802834728853687"
+  }
+};
 
 function activateOfficerSession(userObj) {
   state.user = userObj;
@@ -76,6 +90,7 @@ let state = JSON.parse(localStorage.getItem('jsfr_v11')) || {
   logs: [{ user: 'JoJo', dept: 'SCSO', action: '10-41 SHIFT_STARTED', detail: 'Beginning Tour of Duty (Callsign 101)', time: '14m ago' }]
 };
 
+state.config = { ...DEFAULT_CONFIG, ...(state.config || {}), guildId: (state.config && state.config.guildId) || DEFAULT_CONFIG.guildId, clientId: DEFAULT_CONFIG.clientId, roleMap: { ...DEFAULT_CONFIG.roleMap, ...((state.config && state.config.roleMap) || {}) } };
 function save() { localStorage.setItem('jsfr_v11', JSON.stringify(state)); }
 function isAdmin() { return state.user && (state.user.discordId === OWNER_ID || state.admins.some(a => a.discordId === state.user.discordId)); }
 
