@@ -127,3 +127,9 @@ body { background: #08090d !important; color: #f4f4f5 !important; font-family: -
 .rto-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #131722; border: 1px solid #252b3b; font-size: 12px; font-weight: 600; color: #e4e4e7; }
 .rto-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
 .shift-hero { background: linear-gradient(135deg, #10141f 0%, #0d1018 100%); border: 1px solid #1f2536; border-radius: 14px; padding: 28px 24px; text-align: center; margin-bottom: 20px; }
+
+/* Exact Fixed-App Scrolling (Matches sfrgcad: Sidebar frozen, Main panel scrolls independently) */
+html, body, #app { height: 100vh !important; max-height: 100vh !important; overflow: hidden !important; }
+.shell { height: 100vh !important; max-height: 100vh !important; overflow: hidden !important; }
+.sidebar { height: 100vh !important; max-height: 100vh !important; overflow-y: auto !important; flex-shrink: 0 !important; }
+.main { height: 100vh !important; max-height: 100vh !important; overflow-y: auto !important; scroll-behavior: smooth !important; }
