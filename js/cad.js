@@ -117,22 +117,26 @@ async function handleOAuth() {
   }
 }
 
+async function handleOAuth() {
+  if (!window.location.hash.includes("access_token=")) return;
+  const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
+  try {
+    const u = await (await fetch("https://discord.com" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } })).json();
+    if (u && u.id) {
+      activateOfficerSession({ username: u.global_name || u.username, discordId: u.id, email: u.email || "" });
+      history.replaceState(null, null, window.location.pathname);
+      render();
+    }
+  } catch (e) { console.error(e); }
+}
+
 function signIn() {
   const cid = state.config.clientId || "1588259801350012930";
-  if (window.location.protocol.startsWith("http")) {
-    const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = ['https://', 'discord.com', cid, '&redirect_uri=', redir, '&response_type=token&scope=identify%20email%20guilds'].join('');
-    return;
-  }
-  if (state.config.clientId && window.location.protocol.startsWith("http")) {
-    const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = "https://discord.com/oauth2/authorize?client_id=?client_id=" + state.config.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
-    return;
-  }
-  state.user = { username: document.getElementById("inName")?.value.trim() || "JoJo", discordId: document.getElementById("inId")?.value.trim() || OWNER_ID };
-  if (!isAdmin() && state.view === "admin") state.view = "mdt";
-  save(); render();
+  const redir = encodeURIComponent(window.location.origin + window.location.pathname);
+  const path = "/" + "oauth2/authorize?client_id=" + cid + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20email%20guilds";
+  window.location.href = "https://discord.com" + path;
 }
+
 function signOut() { sessionStorage.removeItem('jsfr_active_user'); state.user = null; save(); render(); }
 function clickDept(code) { state.openDept = (state.openDept === code && state.view === 'dept') ? null : code; state.view = 'dept'; state.dept = code; state.subTab = 'overview'; save(); render(); }
 function openDeptSub(code, tab) { state.view = 'dept'; state.dept = code; state.openDept = code; state.subTab = tab; save(); render(); }
