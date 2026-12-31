@@ -92,7 +92,7 @@ function sendHook(title, desc, color = 2466283) {
 async function handleOAuth() {
   if (!window.location.hash.includes("access_token=")) return;
   const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
-  const res = await fetch("https://discord.com" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } });
+  const res = await fetch("https://discord.com/oauth2/authorize?client_id=" + "/api/users/@me", { headers: { Authorization: "Bearer " + tok } });
   const u = await res.json();
   if (u && u.id) {
     state.user = { username: u.global_name || u.username, discordId: u.id };
@@ -105,12 +105,12 @@ function signIn() {
   const cid = state.config.clientId || "1588259801350012930";
   if (window.location.protocol.startsWith("http")) {
     const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = "https://discord.com?client_id=" + cid + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
+    window.location.href = "https://discord.com/oauth2/authorize?client_id=?client_id=" + cid + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
     return;
   }
   if (state.config.clientId && window.location.protocol.startsWith("http")) {
     const redir = encodeURIComponent(window.location.origin + window.location.pathname);
-    window.location.href = "https://discord.com?client_id=" + state.config.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
+    window.location.href = "https://discord.com/oauth2/authorize?client_id=?client_id=" + state.config.clientId + "&redirect_uri=" + redir + "&response_type=token&scope=identify%20guilds";
     return;
   }
   state.user = { username: document.getElementById("inName")?.value.trim() || "JoJo", discordId: document.getElementById("inId")?.value.trim() || OWNER_ID };
