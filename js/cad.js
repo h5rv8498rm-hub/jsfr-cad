@@ -286,7 +286,21 @@ function render() {
   } else if (state.view === 'admin' && isAdmin()) {
     main = `<div style="margin-bottom:20px;"><span class="admin-badge">PRIVATE OWNER & STAFF COMMAND</span><h1 style="margin:8px 0 4px;font-size:24px;">Owner Control & Permissions Center</h1></div>
     <div class="grid-2"><div class="panel"><div class="panel-top"><h3>1. Grant / Revoke Website Admin Powers</h3></div><div style="display:flex;gap:8px;margin-bottom:14px;"><input id="admName" placeholder="Username" style="flex:1;"><input id="admId" placeholder="Discord ID" style="flex:1;"><button class="btn-blue" onclick="grantAdmin()">Grant</button></div>${state.admins.map(a => `<div class="unit-tile"><div><strong>${a.name}</strong> <span class="mono" style="font-size:11px;color:#64748b;">(${a.discordId})</span></div>${a.discordId === OWNER_ID ? '<span class="admin-badge">OWNER</span>' : `<button class="btn-danger" onclick="revokeAdmin('${a.discordId}')">Revoke</button>`}</div>`).join('')}</div>
-    <div class="panel"><div class="panel-top"><h3>2. Discord OAuth2 & Webhook Connection</h3></div><div style="display:flex;flex-direction:column;gap:10px;"><input id="cfgClient" placeholder="Discord App Client ID" value="${state.config.clientId}"><input id="cfgGuild" placeholder="JSFR Server (Guild) ID" value="${state.config.guildId}"><input id="cfgHook" placeholder="Discord Webhook URL" value="${state.config.webhookUrl}"><button class="btn-blue" onclick="saveCfg()">Save Discord Settings</button></div></div></div>
+    <div class="panel"><div class="panel-top"><h3>2. Discord Server Roles & Webhook Sync</h3></div><div style="display:flex;flex-direction:column;gap:8px;">
+  <input id="cfgGuild" placeholder="JSFR Server (Guild) ID" value="${state.config.guildId || ""}">
+  <input id="cfgHook" placeholder="Discord Webhook URL (Logs & Alerts)" value="${state.config.webhookUrl || ""}">
+  <div style="font-size:11px;font-weight:700;color:#93c5fd;margin-top:4px;">DISCORD ROLE IDs (Auto-assigns officers on login):</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+    <input id="roleOWNER" placeholder="Owner / High Command Role ID" value="${(state.config.roleMap||{}).OWNER || ""}">
+    <input id="roleFMPD" placeholder="Fort Myers PD Role ID" value="${(state.config.roleMap||{}).FMPD || ""}">
+    <input id="roleLCSO" placeholder="Lee County Sheriff Role ID" value="${(state.config.roleMap||{}).LCSO || ""}">
+    <input id="roleFHP" placeholder="FL Highway Patrol Role ID" value="${(state.config.roleMap||{}).FHP || ""}">
+    <input id="roleSCSO" placeholder="Sarasota Sheriff Role ID" value="${(state.config.roleMap||{}).SCSO || ""}">
+    <input id="roleSPD" placeholder="Sarasota PD Role ID" value="${(state.config.roleMap||{}).SPD || ""}">
+    <input id="roleSCFD" placeholder="Sarasota Fire/EMS Role ID" value="${(state.config.roleMap||{}).SCFD || ""}">
+  </div>
+  <button class="btn-blue" onclick="saveRoleMap()">Save Discord Role Sync & Webhook</button>
+</div></div></div>
     <div class="panel"><div class="panel-top"><h3>3. Add / Remove Department Personnel</h3></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;"><input id="oName" placeholder="Username"><input id="oId" placeholder="Discord ID"><select id="oDept">${Object.keys(DEPTS).map(k => `<option value="${k}">${k}</option>`).join('')}</select><select id="oGroup"><option>Command Staff</option><option>Supervisors</option><option selected>Patrol Officers</option></select><input id="oRank" placeholder="Rank"><input id="oCall" placeholder="Callsign"><button class="btn-blue" onclick="addOfficer()">+ Add</button></div><table><thead><tr><th>Dept</th><th>Callsign</th><th>Officer</th><th>Rank</th><th>Action</th></tr></thead><tbody>${state.roster.map((u, i) => `<tr><td><span class="pill-code mono">${u.dept}</span></td><td class="mono">${u.callsign}</td><td><strong>${u.name}</strong></td><td>${u.rank}</td><td><button class="btn-danger" onclick="removeOfficer(${i})">Remove</button></td></tr>`).join('')}</tbody></table></div>`;
   }
 
