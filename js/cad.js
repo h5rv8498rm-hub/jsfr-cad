@@ -365,3 +365,28 @@ window.openDeptSub = function(code, tab) {
   save();
   render();
 };
+
+// Force global navigation & full-screen layout
+window.clickDept = function(code) {
+  state.openDept = (state.openDept === code && state.view === 'dept' && state.dept === code) ? null : code;
+  state.view = 'dept';
+  state.dept = code;
+  state.subTab = 'overview';
+  save();
+  render();
+};
+
+window.openDeptSub = function(code, tab) {
+  state.view = 'dept';
+  state.dept = code;
+  state.openDept = code;
+  state.subTab = tab;
+  save();
+  render();
+};
+
+window.goNav = function(v) {
+  state.view = v;
+  save();
+  render();
+};
