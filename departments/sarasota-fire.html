@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SCFD | JSFR CAD</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-dept="SCFD">
+  <div class="shell">
+    <aside class="sidebar">
+      <div>
+        <a href="../index.html" class="brand">
+          <img src="../assets/logo.png" alt="JSFR" onerror="this.style.display='none'">
+          <div><div class="brand-title">JSFR CAD</div><div class="brand-sub">Southwest Florida RP</div></div>
+        </a>
+        <div class="sec-lbl">OVERVIEW</div>
+        <a href="../index.html" class="nav-link">Dashboard</a>
+        <div class="sec-lbl">DEPARTMENTS</div>
+        <a href="fort-myers-pd.html" class="nav-link">FMPD <span>›</span></a><a href="lee-county-sheriff.html" class="nav-link">LCSO <span>›</span></a><a href="florida-highway-patrol.html" class="nav-link">FHP <span>›</span></a><a href="sarasota-county-sheriff.html" class="nav-link">SCSO <span>›</span></a><a href="sarasota-pd.html" class="nav-link">SPD <span>›</span></a>
+      <a href="sarasota-fire.html" class="nav-link active">SCFD <span>⌄</span></a>
+      <div class="sub-nav">
+        <div class="sub-link active" onclick="showSub('overview', this)">Overview</div>
+        <div class="sub-link" onclick="showSub('roster', this)">Roster</div>
+        <div class="sub-link" onclick="showSub('shifts', this)">Shifts</div>
+        <div class="sub-link" onclick="showSub('leave', this)">Leave</div>
+        <div class="sub-link" onclick="showSub('docs', this)">Documents</div>
+        <div class="sub-link" onclick="showSub('logs', this)">Logging</div>
+      </div>
+      </div>
+      <div class="user-box">
+        <div><strong>JoJo / idzahm</strong><div style="color:#71717a;font-size:11px;">ESS Overseer</div></div>
+        <button class="btn-dark" onclick="toggleShift('SCFD')">Clock In</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div><span class="pill">SCFD</span> <h1 style="display:inline;margin-left:8px;">Sarasota County Fire Department</h1><p>JSFR Department Management & Live Roster</p></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-dark" onclick="toggleShift('SCFD')">Toggle Patrol Shift</button>
+          <button class="btn-white" onclick="document.getElementById('memberModal').classList.add('open')">+ Add Officer</button>
+        </div>
+      </div>
+
+      <!-- OVERVIEW SUBVIEW -->
+      <div id="sub-overview" class="subview active">
+        <div class="stats-4">
+          <div class="stat-card"><div class="k">ROSTER MEMBERS</div><div class="v" id="cntRoster">0</div><div class="s">Active personnel</div></div>
+          <div class="stat-card"><div class="k">ON PATROL</div><div class="v" id="cntPatrol">0</div><div class="s">Currently clocked in</div></div>
+          <div class="stat-card"><div class="k">CLOCKED OFF</div><div class="v" id="cntOff">0</div><div class="s">Off duty</div></div>
+          <div class="stat-card"><div class="k">ON LEAVE</div><div class="v" id="cntLeave">0</div><div class="s">Approved LOA</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Chain of Command & Personnel</h3><button class="btn-white" onclick="document.getElementById('memberModal').classList.add('open')">+ Add Officer</button></div>
+          <div class="cols-3">
+            <div class="rank-col"><div class="rank-title">Command Staff</div><div id="col-Command"></div></div>
+            <div class="rank-col"><div class="rank-title">Supervisors</div><div id="col-Supervisor"></div></div>
+            <div class="rank-col"><div class="rank-title">Officers / Personnel</div><div id="col-Officer"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROSTER SUBVIEW -->
+      <div id="sub-roster" class="subview">
+        <div class="panel">
+          <div class="panel-head"><h3>Live Department Roster</h3><input type="text" id="rosterSearch" placeholder="Search name or Discord ID..." onkeyup="renderPage()"></div>
+          <table><thead><tr><th>Member</th><th>Discord ID</th><th>Rank</th><th>Status</th><th>Callsign</th></tr></thead><tbody id="rosterTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- SHIFTS SUBVIEW -->
+      <div id="sub-shifts" class="subview">
+        <div class="panel">
+          <div class="panel-head"><h3>Last 7 Days — Shift Activity</h3><button class="btn-white" onclick="toggleShift('SCFD')">Start / End Shift</button></div>
+          <table><thead><tr><th>Member</th><th>Rank</th><th>Logged Time</th></tr></thead><tbody id="shiftActivity"></tbody></table>
+        </div>
+      </div>
+
+      <!-- LEAVE SUBVIEW -->
+      <div id="sub-leave" class="subview">
+        <div class="panel">
+          <div class="panel-head"><h3>Current Leave (LOA)</h3></div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <input type="text" id="loaReason" placeholder="Reason for leave..." style="flex:2;">
+            <input type="text" id="loaDates" placeholder="Duration (e.g., 5 Days)" style="flex:1;">
+            <button class="btn-white" onclick="addLeave('SCFD')">Request Leave</button>
+          </div>
+          <div id="leaveList"></div>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS SUBVIEW -->
+      <div id="sub-docs" class="subview">
+        <div class="panel">
+          <div class="panel-head"><h3>Department Library & SOPs</h3></div>
+          <div style="padding:14px;background:#121216;border-radius:6px;display:flex;justify-content:space-between;">
+            <div><strong>SCFD Standard Operating Procedures & Patrol Guidelines</strong><div style="font-size:11px;color:#888;">Managed by ESS Overseer & Department Head</div></div>
+            <span class="pill">OFFICIAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOGGING SUBVIEW -->
+      <div id="sub-logs" class="subview">
+        <div class="panel">
+          <div class="panel-head"><h3>Activity Audit Log</h3></div>
+          <div id="logList"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="memberModal">
+    <div class="modal-box">
+      <h3 style="margin:0;">Add SCFD Member</h3>
+      <input type="text" id="mName" placeholder="Discord Username">
+      <input type="text" id="mId" placeholder="Discord User ID">
+      <select id="mTier">
+        <option value="Command">Command Staff</option>
+        <option value="Supervisor">Supervisor</option>
+        <option value="Officer" selected>Officer / Trooper / FF</option>
+      </select>
+      <input type="text" id="mRank" placeholder="Specific Role (e.g., SCSO Administrator)">
+      <input type="text" id="mCall" placeholder="Callsign (e.g., 1A-04)">
+      <div style="display:flex;gap:8px;">
+        <button class="btn-white" style="flex:1;" onclick="addMember('SCFD')">Add to Roster</button>
+        <button class="btn-dark" onclick="document.getElementById('memberModal').classList.remove('open')">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <script src="../js/cad.js"></script>
+</body>
+</html>

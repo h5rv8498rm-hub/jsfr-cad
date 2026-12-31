@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civilian Portal | JSFR CAD</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <a href="index.html" class="brand">
+          <img src="assets/logo.png" alt="JSFR" class="logo-img" onerror="this.style.display='none'">
+          <div><div class="logo">JSFR <span>CAD</span></div><div class="sub">JoJo's Southwest FL RP</div></div>
+        </a>
+        <div class="nav-group">
+          <div class="nav-label">MAIN PORTALS</div>
+          <a href="index.html" class="nav-item">Overview & Dispatch</a>
+          <a href="civilian.html" class="nav-item active">Civilian Operations</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">JSFR DEPARTMENTS</div>
+          <a href="departments/fort-myers-pd.html" class="nav-item">FMPD — Fort Myers PD</a>
+          <a href="departments/lee-county-sheriff.html" class="nav-item">LCSO — Lee County Sheriff</a>
+          <a href="departments/florida-highway-patrol.html" class="nav-item">FHP — FL Highway Patrol</a>
+          <a href="departments/sarasota-county-sheriff.html" class="nav-item">SCSO — Sarasota Sheriff</a>
+          <a href="departments/sarasota-pd.html" class="nav-item">SPD — Sarasota Police</a>
+          <a href="departments/sarasota-fire.html" class="nav-item">SCFD — Sarasota Fire/EMS</a>
+        </div>
+      </div>
+      <div class="sidebar-footer"><div id="clock">00:00:00</div></div>
+    </aside>
+
+    <main class="content">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Register Character & Vehicle</h3>
+          <input type="text" id="civName" placeholder="Full Character Name">
+          <input type="text" id="civPlate" placeholder="License Plate (e.g., JSFR-101)">
+          <input type="text" id="civCar" placeholder="Vehicle Make, Model & Color">
+          <select id="civFlags">
+            <option value="Clean / Valid">Status: Clean / Valid</option>
+            <option value="Suspended License">Flag: Suspended License</option>
+            <option value="Active Warrant">Flag: Active Warrant</option>
+            <option value="Stolen Vehicle">Flag: Stolen Vehicle</option>
+          </select>
+          <button class="btn-white" onclick="registerVehicle()">Save Record</button>
+        </div>
+
+        <div class="card">
+          <h3>Create 911 Emergency Call</h3>
+          <input type="text" id="callCaller" placeholder="Caller Name (or Anonymous)">
+          <input type="text" id="callLocation" placeholder="Postal / Street Name">
+          <select id="callType">
+            <option value="Traffic Stop / Reckless Driving">Traffic Stop / Reckless Driving</option>
+            <option value="Shots Fired / Armed Subject">Shots Fired / Armed Subject</option>
+            <option value="Motor Vehicle Accident">Motor Vehicle Accident</option>
+            <option value="Structure Fire / Medical">Structure Fire / Medical</option>
+            <option value="Robbery / Burglary">Robbery / Burglary</option>
+          </select>
+          <textarea id="callDesc" rows="2" placeholder="Incident details..."></textarea>
+          <button class="btn-white" onclick="create911Call()">Dispatch 911 Call</button>
+        </div>
+      </div>
+      <div class="card mt-20"><h3>Civilian DMV Database</h3><div id="civVehList" class="list-box">No vehicles registered yet.</div></div>
+    </main>
+  </div>
+  <script src="js/cad.js"></script>
+</body>
+</html>
