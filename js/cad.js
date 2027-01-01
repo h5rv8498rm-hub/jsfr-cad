@@ -299,7 +299,7 @@ function render() {
           ${myDeptIdx !== -1 ? `
             <div style="margin:12px auto 16px;font-size:28px;font-weight:800;color:${myProf.onDuty ? "#34d399" : "#71717a"};" class="shift-timer" data-shift-idx="${myDeptIdx}">${myProf.onDuty ? formatDuration(getLiveShiftSec(myProf)) : "00:00:00"}</div>
             ${!state.inRTO && !myProf.onDuty
-              ? `<button class="btn-dark" style="padding:10px 22px;font-size:13px;border-color:#f59e0b;color:#fbbf24;" onclick="toggleRTO(true)">🎙️ Join #RTO First to Start Shift</button>`
+              ? `<button class="btn-dark" style="padding:10px 22px;font-size:13px;border-color:#f59e0b;color:#fbbf24;" onclick="toggleRTO(true)">Join #RTO First to Start Shift</button>`
               : `<button class="${myProf.onDuty ? "btn-danger" : "btn-blue"}" style="padding:10px 22px;font-size:13px;" onclick="toggleSlider(${myDeptIdx})">${myProf.onDuty ? "End Shift (10-42)" : "Start Shift (10-41)"}</button>`
             }
           ` : `<div style="font-size:12.5px;color:#71717a;margin-top:8px;">Join #RTO first to clock officers onto patrol.</div>`}
