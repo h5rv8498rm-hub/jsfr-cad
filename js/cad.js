@@ -342,10 +342,10 @@ function render() {
   <button class="nav-btn ${state.view === 'db' ? 'active' : ''}" onclick="goNav('db')">Police Database</button>
   <button class="nav-btn ${state.view === 'codes' ? 'active' : ''}" onclick="goNav('codes')"><span>10-Codes & Signals</span><span class="pill-code">10-99</span></button>
   ${isAdmin() ? `<button class="nav-btn ${state.view === 'admin' ? 'active' : ''}" onclick="goNav('admin')"><span>Owner Panel</span><span class="admin-badge">STAFF</span></button>` : ''}
-  <div class="sec-lbl">Departments</div>${Object.keys(DEPTS).map(k => `<div class="dept-wrap ${state.openDept === k ? 'open' : ''}"><button class="nav-btn ${state.view === 'dept' && state.dept === k ? 'active' : ''}" onclick="clickDept('${k}')"><span>${DEPTS[k].short}</span><span style="display:flex;align-items:center;gap:6px;"><span class="pill-code">${k}</span><span class="chevron">›</span></span></button><div class="sub-list"><div class="sub-inner">${DEPT_TABS.map(([id, lbl]) => `<button class="sub-item ${state.view === 'dept' && state.dept === k && state.subTab === id ? 'active' : ''}" onclick="openDeptSub('${k}','${id}')">${lbl}</button>`).join('')}</div></div></div>`).join('')}</div>
+  <div class="sec-lbl">Departments</div>${Object.keys(DEPTS).map(k => `<div class="dept-wrap ${state.openDept === k ? 'open' : ''}"><button class="nav-btn ${state.view === 'dept' && state.dept === k ? 'active' : ''}" onclick="clickDept('${k}')"><span>${DEPTS[k].short}</span><span style="display:flex;align-items:center;gap:6px;"><span class="pill-code">${k}</span><span class="chevron">›</span></span></button><div class="sub-list"><div class="sub-inner">${DEPT_TABS.map(([id, lbl]) => `<button class="sub-item ${state.view === 'dept' && state.dept === k && state.subTab === id ? 'active' : ''}" onclick="openDeptSub('${k}','${id}', event)">${lbl}</button>`).join('')}</div></div></div>`).join('')}</div>
   <div style="border-top:1px solid #182133;padding-top:14px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:13px;">${state.user.username}</div><div style="font-size:11px;color:#64748b;">${state.myStatus}</div></div><button class="btn-dark" style="padding:6px 10px;font-size:11px;" onclick="window.signOut()">Exit</button></div></aside>
   <main class="main">${(state.signal100 || topCall) ? `<div class="alert-strip"><div><div style="font-size:10.5px;font-weight:800;color:#fca5a5;">${state.signal100 ? '🚨 SIGNAL 100 ACTIVE' : '🚨 PRIORITY CALL #' + topCall.id}</div><div style="font-size:15px;font-weight:800;">${topCall ? topCall.code + ' — ' + topCall.loc : 'Emergency Traffic Only'}</div></div><div style="display:flex;gap:8px;"><button class="btn-dark" onclick="state.signal100=!state.signal100;save();render()">${state.signal100 ? 'Lift Signal 100' : 'Signal 100'}</button>${topCall ? `<button class="btn-dark" onclick="clearCall(${topCall.id})">Code 4</button>` : ''}</div></div>` : ''}
-  <div class="mdt-header"><div style="display:flex;align-items:center;gap:10px;"><button onclick="editCallsign()" class="pill-code mono" style="font-size:13px;padding:6px 12px;border:1px solid #3b82f6;cursor:pointer;">${state.dept} • ${myCallsign} ✎</button><span class="mono" style="font-size:12px;color:#93c5fd;background:#0a1326;padding:6px 10px;border-radius:6px;border:1px solid #1e3a8a;" id="mdtLiveClock">${new Date().toTimeString().split(' ')[0]}</span><button class="btn-dark" style="padding:6px 11px;font-size:11.5px;" onclick="toggleRTO(true)">${state.inRTO ? '🎙️ In #RTO' : 'Join #RTO'}</button></div><div class="status-bar">${quickStatuses.map(s => `<button class="st-btn ${state.myStatus === s ? 'active' : ''}" onclick="setStatus('${s}')">${s}</button>`).join('')}<button class="st-btn panic ${state.myStatus.includes('10-99') ? 'active' : ''}" onclick="setStatus('10-99 Officer in Distress/Down')">10-99 PANIC</button></div></div>${main}</main></div>
+  <div class="mdt-header"><div style="display:flex;align-items:center;gap:10px;"><button onclick="editCallsign()" class="pill-code mono" style="font-size:13px;padding:6px 12px;border:1px solid #3b82f6;cursor:pointer;">${state.dept} • ${myCallsign} ✎</button><span class="mono" style="font-size:12px;color:#93c5fd;background:#0a1326;padding:6px 10px;border-radius:6px;border:1px solid #1e3a8a;" id="mdtLiveClock">${new Date().toTimeString().split(' ')[0]}</span><button class="btn-dark" style="padding:6px 11px;font-size:11.5px;${state.inRTO ? 'border-color:#10b981;color:#34d399;' : ''}" onclick="toggleRTO(true)">${state.inRTO ? '🎙️ In #RTO' : 'Join #RTO'}</button><button class="btn-blue" style="padding:6px 11px;font-size:11.5px;" onclick="toggleMyShift()">${myProf && myProf.onDuty ? 'End Shift (10-42)' : 'Start Shift (10-41)'}</button></div><div class="status-bar">${quickStatuses.map(s => `<button class="st-btn ${state.myStatus === s ? 'active' : ''}" onclick="setStatus('${s}')">${s}</button>`).join('')}<button class="st-btn panic ${state.myStatus.includes('10-99') ? 'active' : ''}" onclick="setStatus('10-99 Officer in Distress/Down')">10-99 PANIC</button></div></div>${main}</main></div>
   <div class="modal" id="emModal"><div class="modal-box"><h3 style="margin:0;">Dispatch Priority Call</h3><input id="cCode" placeholder="10-Code & Call Type"><input id="cLoc" placeholder="Location / Postal"><input id="cDesc" placeholder="Details..."><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCall()">Broadcast</button><button class="btn-dark" onclick="document.getElementById('emModal').classList.remove('open')">Cancel</button></div></div></div>
   <div class="modal" id="citModal"><div class="modal-box"><h3 style="margin:0;">Issue Citation</h3><input id="citPlate" placeholder="License Plate"><input id="citDesc" placeholder="Violation"><input id="citFine" type="number" value="500"><div style="display:flex;gap:8px;"><button class="btn-blue" style="flex:1;" onclick="addCitation()">Submit</button><button class="btn-dark" onclick="document.getElementById('citModal').classList.remove('open')">Cancel</button></div></div></div>`;
 }
@@ -532,3 +532,71 @@ window.render = function() {
   }
 };
 if (state.user) window.render();
+
+
+// --- OPEN DISCORD DESKTOP APP FOR #RTO + FIX WEBHOOK & SHIFTS CLICK ---
+window.toggleRTO = function(openDiscord) {
+  state.inRTO = !state.inRTO;
+  state.rtoUsers = (state.rtoUsers || []).filter(x => String(x.discordId) !== String(state.user.discordId));
+  if (state.inRTO) {
+    state.rtoUsers.push({ name: state.user.username, discordId: String(state.user.discordId), dept: state.dept });
+  } else if (state.user) {
+    const me = state.roster.find(r => String(r.discordId) === String(state.user.discordId));
+    if (me && me.onDuty) {
+      me.pastSeconds = (me.pastSeconds || 0) + getLiveShiftSec(me);
+      me.shiftStart = null;
+      me.onDuty = false;
+      me.status = "10-42 / 10-7 Off-Duty";
+      state.myStatus = "10-7 Off-Duty";
+    }
+  }
+  state.logs.unshift({ user: state.user.username, dept: state.dept, action: state.inRTO ? "RTO_JOINED" : "RTO_LEFT", detail: state.inRTO ? "Joined #RTO Voice" : "Left #RTO", time: "Just now" });
+  save();
+  render();
+  if (state.inRTO && openDiscord) {
+    const appUri = "discord://-/channels/" + DEFAULT_CONFIG.guildId + "/" + RTO_CHANNEL_ID;
+    window.location.href = appUri;
+  }
+};
+
+window.saveWebhook = async function() {
+  if (!isAdmin()) return;
+  const el = document.getElementById("cfgHook");
+  if (!el) return;
+  const url = el.value.trim();
+  state.config = state.config || {};
+  state.config.webhookUrl = url;
+  localStorage.setItem("jsfr_live_v1", JSON.stringify(state));
+  await pushCloudState();
+  alert(url ? "Discord Webhook saved & synced!" : "Webhook cleared!");
+  render();
+};
+
+window.clickDept = function(code) {
+  state.view = "dept";
+  state.dept = code;
+  state.openDept = code;
+  state.subTab = "overview";
+  save();
+  render();
+};
+
+window.openDeptSub = function(code, tab, ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  state.view = "dept";
+  state.dept = code;
+  state.openDept = code;
+  state.subTab = tab;
+  save();
+  render();
+};
+
+window.toggleMyShift = function() {
+  if (!state.user) return;
+  let me = state.roster.find(r => String(r.discordId) === String(state.user.discordId));
+  if (!me) {
+    me = { name: state.user.username, discordId: String(state.user.discordId), dept: state.dept || "SCSO", group: "Command Staff", rank: "Command", callsign: "101", status: "10-7 Off-Duty", onDuty: false, shiftStart: null, pastSeconds: 0 };
+    state.roster.push(me);
+  }
+  window.toggleSlider(state.roster.indexOf(me));
+};
