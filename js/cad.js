@@ -1,7 +1,87 @@
 
+const FIREBASE_DB_URL = ["https://", "jsfr-cad-default-rtdb", "about:sanitized"].join("");
+let isSyncingFromCloud = false;
+let lastCloudHash = "";
+
+function getSharedPayload() {
+  return {
+    admins: state.admins || [],
+    roster: state.roster || [],
+    vehicles: state.vehicles || [],
+    calls: state.calls || [],
+    citations: state.citations || [],
+    leaves: state.leaves || [],
+    docs: state.docs || [],
+    logs: (state.logs || []).slice(0, 60),
+    bolos: state.bolos || [],
+    signal100: !!state.signal100,
+    rtoUsers: state.rtoUsers || [],
+    webhookUrl: (state.config && state.config.webhookUrl) || ""
+  };
+}
+
+async function pushCloudState() {
+  if (isSyncingFromCloud) return;
+  try {
+    const payload = getSharedPayload();
+    const raw = JSON.stringify(payload);
+    lastCloudHash = raw;
+    await fetch(FIREBASE_DB_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: raw
+    });
+  } catch (e) { console.error("Cloud save error:", e); }
+}
+
+async function pullCloudState(forceRender) {
+  try {
+    const res = await fetch(FIREBASE_DB_URL + "?t=" + Date.now());
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || typeof data !== "object") {
+      await pushCloudState();
+      return;
+    }
+    const incomingHash = JSON.stringify(data);
+    if (incomingHash === lastCloudHash && !forceRender) return;
+    lastCloudHash = incomingHash;
+    isSyncingFromCloud = true;
+    if (Array.isArray(data.admins) && data.admins.length) state.admins = data.admins;
+    if (Array.isArray(data.roster)) state.roster = data.roster;
+    if (Array.isArray(data.vehicles) && data.vehicles.length) state.vehicles = data.vehicles;
+    if (Array.isArray(data.calls)) state.calls = data.calls;
+    if (Array.isArray(data.citations)) state.citations = data.citations;
+    if (Array.isArray(data.leaves)) state.leaves = data.leaves;
+    if (Array.isArray(data.docs) && data.docs.length) state.docs = data.docs;
+    if (Array.isArray(data.logs)) state.logs = data.logs;
+    if (Array.isArray(data.bolos)) state.bolos = data.bolos;
+    if (typeof data.signal100 === "boolean") state.signal100 = data.signal100;
+    if (Array.isArray(data.rtoUsers)) state.rtoUsers = data.rtoUsers;
+    if (data.webhookUrl && state.config) state.config.webhookUrl = data.webhookUrl;
+    localStorage.setItem("jsfr_live_v1", JSON.stringify(state));
+    isSyncingFromCloud = false;
+    if (state.user && typeof window.render === "function") {
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag !== "INPUT" && activeTag !== "TEXTAREA" && activeTag !== "SELECT") {
+        window.render();
+      }
+    }
+  } catch (e) {
+    isSyncingFromCloud = false;
+  }
+}
+
+setInterval(() => { if (state.user) pullCloudState(false); }, 2500);
+
+
 const RTO_CHANNEL_ID = "1576107822456774766";
 window.toggleRTO = function(openDiscord) {
   state.inRTO = !state.inRTO;
+  state.rtoUsers = (state.rtoUsers || []).filter(x => String(x.discordId) !== String(state.user.discordId));
+  if (state.inRTO) {
+    state.rtoUsers.push({ name: state.user.username, discordId: String(state.user.discordId), dept: state.dept });
+  }
   if (!state.inRTO && state.user) {
     const me = state.roster.find(r => String(r.discordId) === String(state.user.discordId));
     if (me && me.onDuty) {
@@ -109,7 +189,7 @@ state.leaves = state.leaves || [];
 state.docs = state.docs || [];
 state.logs = state.logs || [];
 
-function save() { localStorage.setItem('jsfr_live_v1', JSON.stringify(state)); }
+function save() { localStorage.setItem('jsfr_live_v1', JSON.stringify(state)); pushCloudState(); }
 function isAdmin() {
   if (!state.user) return false;
   const uid = String(state.user.discordId);
@@ -276,7 +356,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('visibilitychange', () => {
     
   });
-  try { await handleOAuth(); } catch(e) { console.error(e); }
+  try { await pullCloudState(false);
+  await handleOAuth(); } catch(e) { console.error(e); }
   try { render(); } catch(e) { localStorage.removeItem("jsfr_live_v1"); location.reload(); }
 });
 
@@ -287,6 +368,7 @@ window.signIn = function() {
 };
 
 async function processDiscordLogin() {
+  await pullCloudState(false);
   if (!window.location.hash.includes("access_token=")) return;
   const tok = new URLSearchParams(window.location.hash.substring(1)).get("access_token");
   if (!tok) return;
