@@ -1,5 +1,5 @@
 
-const FIREBASE_DB_URL = ["https://", "jsfr-cad-default-rtdb", "about:sanitized"].join("");
+const FIREBASE_DB_URL = "https://" + "jsfr-cad-default-rtdb" + "." + "firebaseio" + "." + "com" + "/" + ".json";
 let isSyncingFromCloud = false;
 let lastCloudHash = "";
 
