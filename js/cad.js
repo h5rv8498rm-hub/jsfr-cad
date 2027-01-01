@@ -600,3 +600,17 @@ window.toggleMyShift = function() {
   }
   window.toggleSlider(state.roster.indexOf(me));
 };
+
+// Automatically mark user out of #RTO on the website when ending shift (10-42 / 10-7)
+const prevToggleSlider = window.toggleSlider;
+window.toggleSlider = function(idx) {
+  const u = state.roster[idx];
+  const wasOnDuty = u && u.onDuty;
+  prevToggleSlider(idx);
+  if (wasOnDuty && u && !u.onDuty && state.user && String(u.discordId) === String(state.user.discordId)) {
+    state.inRTO = false;
+    state.rtoUsers = (state.rtoUsers || []).filter(x => String(x.discordId) !== String(state.user.discordId));
+    save();
+    render();
+  }
+};
