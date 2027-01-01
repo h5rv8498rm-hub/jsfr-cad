@@ -624,3 +624,34 @@ window.goDeptTab = function(code, tab) {
   localStorage.setItem('jsfr_live_v1', JSON.stringify(state));
   window.render();
 };
+
+// Bulletproof global click interceptor for all department sub-tabs (Overview, Roster, Shifts, Leave, Docs, Logs)
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.sub-item, .st-btn');
+  if (!btn) return;
+  const label = (btn.innerText || '').trim().toLowerCase();
+  const map = {
+    'overview': 'overview',
+    'roster': 'roster',
+    'shifts': 'shifts',
+    'leave': 'leave',
+    'documents & rules': 'docs',
+    'logging': 'logs'
+  };
+  if (map[label]) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const wrap = btn.closest('.dept-wrap');
+    if (wrap) {
+      const codePill = wrap.querySelector('.pill-code');
+      if (codePill && DEPTS[codePill.innerText.trim()]) {
+        state.dept = codePill.innerText.trim();
+        state.openDept = state.dept;
+      }
+    }
+    state.view = 'dept';
+    state.subTab = map[label];
+    localStorage.setItem('jsfr_live_v1', JSON.stringify(state));
+    window.render();
+  }
+}, true);
